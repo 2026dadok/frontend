@@ -17,6 +17,7 @@ import moleImg from "../../images/dokddage.png";
 import "../bookSearch/BookSearch.css"; // .bs 버튼·알림 스타일을 같이 쓴다
 import "../quote/Quote.css"; // 인용구 쓰기 팝업
 import "./Timer.css";
+import { Skeleton } from "../../components/Skeleton";
 import { getUiScale } from "../../hooks/uiScale";
 
 // 디자인 기준 크기. 사이드바 없이 화면 전체를 쓰고, 창이 작으면 통째로 줄인다.
@@ -82,7 +83,9 @@ const Timer = () => {
 
   const [step, setStep] = useState("setup"); // setup | reading | askClose | pages | howRecord
   const [savedBook, setSavedBook] = useState(null); // 쪽수까지 저장한 책 (서버 번호가 채워진 값)
-  const [goal, setGoal] = useState("00:30");
+  // 목표 시간 "HH:MM". 서버(내 정보의 목표 시간)에서 받기 전에는 null → 시간 칸 자리에 스켈레톤
+  // (기본값 00:30 을 먼저 보였다가 저장된 값으로 바뀌면 헷갈려서, 받은 뒤에 한 번에 보여준다. 실패하면 00:30)
+  const [goal, setGoal] = useState(null);
   const [running, setRunning] = useState(false);
   const elapsed = useStopwatch(running);
   const [clockHidden, setClockHidden] = useState(false);
@@ -105,7 +108,7 @@ const Timer = () => {
     };
   }, []);
 
-  const goalSeconds = toSeconds(goal);
+  const goalSeconds = goal ? toSeconds(goal) : 0;
   const reached = elapsed >= goalSeconds;
 
   const start = () => {
@@ -229,19 +232,27 @@ const Timer = () => {
       return (
         <>
           <p className="tm-question">오늘의 목표 시간은 무엇인가요?</p>
-          <GoalTimeInput
-            className="tm-time"
-            value={goal}
-            onFocus={() => {
-              goalTouchedRef.current = true;
-            }}
-            onChange={(value) => {
-              goalTouchedRef.current = true;
-              setGoal(value);
-            }}
-          />
+          {goal === null ? (
+            <span className="tm-time" aria-busy="true" aria-label="목표 시간을 불러오는 중">
+              <Skeleton className="tm-skel-time" />
+              <span className="tm-skel-colon">:</span>
+              <Skeleton className="tm-skel-time" />
+            </span>
+          ) : (
+            <GoalTimeInput
+              className="tm-time"
+              value={goal}
+              onFocus={() => {
+                goalTouchedRef.current = true;
+              }}
+              onChange={(value) => {
+                goalTouchedRef.current = true;
+                setGoal(value);
+              }}
+            />
+          )}
           <div className="tm-buttons">
-            <button type="button" onClick={start}>시작하기</button>
+            <button type="button" onClick={start} disabled={goal === null}>시작하기</button>
             <button type="button" onClick={() => navigate(-1)}>돌아가기</button>
           </div>
         </>

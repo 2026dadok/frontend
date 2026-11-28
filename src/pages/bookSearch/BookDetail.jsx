@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SkelImg, Skeleton } from "../../components/Skeleton";
 import { fetchAuthorOtherBooks } from "./bookSearchApi";
 import { deleteMyReview, getMe, getReviews, saveMyReview, summarizeReviews, syncReviews, updateMyReview } from "./bookStore";
 import { Avatar, StarInput, Stars } from "./parts";
@@ -125,7 +126,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, onOpenOther, show
     <>
       <div className="bs-detail-left">
         <div className="bs-cover-card">
-          <img src={book.cover} alt={book.title} />
+          <SkelImg src={book.cover} alt={book.title} />
         </div>
         <button type="button" className="bs-pill-btn big" onClick={() => onReadNow(book)}>
           바로 읽기
@@ -165,13 +166,19 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, onOpenOther, show
 
           <section className="bs-others">
             <h2>이 작가의 다른 작품</h2>
-            {others === null && <p className="bs-status left">불러오는 중…</p>}
+            {others === null && (
+              <div className="bs-others-row" aria-busy="true">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <Skeleton key={i} className="bs-skel-other" />
+                ))}
+              </div>
+            )}
             {others?.length === 0 && <p className="bs-status left">이 작가의 다른 작품이 없어요.</p>}
             {others?.length > 0 && (
               <div className="bs-others-row">
                 {others.map((b) => (
                   <button key={b.id} type="button" onClick={() => onOpenOther(b)}>
-                    <img src={b.cover} alt={b.title} />
+                    <SkelImg src={b.cover} alt={b.title} />
                   </button>
                 ))}
               </div>

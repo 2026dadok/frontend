@@ -73,3 +73,13 @@
 }
 .rk-reading-actions button:hover:not(:disabled) { background: #fffaf8; }
 .rk-reading-actions button:disabled { cursor: default; color: #bbb; }
+
+/* ───────── 불러오는 동안의 스켈레톤 (핑크, global.css 의 .skel) ───────── */
+.rk-skel-tier { display: block; width: 272px; border-radius: 22px; }
+.rk-skel-book { flex: none; width: 142px; height: 208px; }
+.rk-skel-rank { flex: none; width: 32px; }
+.rk-skel-name { flex: none; width: 160px; height: 18px; }
+.rk-skel-time { flex: none; width: 70px; height: 18px; margin-left: auto; }
+.rk-skel-pages { width: 90px; height: 18px; }
+.rk-skel-button { display: block; height: 37px; border-radius: 18px; }
+.rk-skel-track { flex: 1; height: 10px; border-radius: 5px; }

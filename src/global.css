@@ -26,3 +26,20 @@
   align-items: center;
   justify-content: center;
 }
+/* ───────── 스켈레톤: 불러오는 동안 내용 자리에 보여주는 반짝이는 칸 (components/Skeleton.jsx) ─────────
+   회색 대신 우리 웹의 연한 핑크(카드 테두리 #fbe7e2 계열)로 칠한다 */
+@keyframes skel-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+.skel {
+  background: linear-gradient(90deg, #fbe6e0 25%, #fef4f1 45%, #fbe6e0 65%);
+  background-size: 200% 100%;
+  animation: skel-shine 1.4s ease-in-out infinite;
+  border-radius: 6px;
+}
+/* 글줄 자리 */
+.skel-line { display: block; height: 0.9em; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .skel { animation: none; }
+}

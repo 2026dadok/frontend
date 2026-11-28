@@ -74,3 +74,7 @@
 .tm-pages input::-webkit-outer-spin-button, .tm-pages input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .tm-pages input:focus { border-color: #f0b9ab; }
 .tm-pages .tm-buttons { margin-top: 36px; }
+
+/* 목표 시간을 불러오는 동안: 시간 칸 두 개 자리를 핑크 스켈레톤으로 (global.css 의 .skel) */
+.tm-skel-time { display: block; width: 104px; height: 80px; border-radius: 6px; }
+.tm-skel-colon { margin: 0 22px; }

@@ -4,6 +4,7 @@ import { PATHS } from "../../routes";
 import useFitScale from "../../hooks/useFitScale";
 import useMyImage from "../../hooks/useMyImage";
 import { Avatar, XpTotal } from "../bookSearch/parts";
+import { SkelImg, Skeleton } from "../../components/Skeleton";
 import { getMe } from "../bookSearch/bookStore";
 import { showXpToast } from "../../components/xpToast/xpToastBus";
 import { currentWeekKey, fetchWeekCompetition, formatMinutes } from "./weeklyRankApi";
@@ -42,10 +43,24 @@ const showLastWeekResult = (lastWeek) => {
   showXpToast({ title: `주간 경쟁을 ${lastWeek.rank}등으로 끝났습니다`, xp: lastWeek.xp });
 };
 
+// 불러오는 동안 보여줄 자리 수
+const COMPETITOR_SKELETONS = 5;
+const RANK_SKELETONS = 5;
+
+// 순위 한 줄 자리 (불러오는 중)
+const RankRowSkeleton = () => (
+  <li className="rk-row" aria-hidden="true">
+    <Skeleton className="skel-line rk-skel-rank" />
+    <Skeleton className="rk-avatar" />
+    <Skeleton className="skel-line rk-skel-name" />
+    <Skeleton className="skel-line rk-skel-time" />
+  </li>
+);
+
 const RankRow = ({ ranker }) => (
   <li className={`rk-row ${ranker.me ? "me" : ""}`}>
     <span className="rk-rank">{ranker.rank ? `${ranker.rank}위` : "-위"}</span>
-    {ranker.image ? <img className="rk-avatar" src={ranker.image} alt="" /> : <Avatar size={40} />}
+    {ranker.image ? <SkelImg className="rk-avatar" src={ranker.image} alt="" /> : <Avatar size={40} />}
     <span className="rk-name">
       {ranker.title && <span className="rk-title">{ranker.title} </span>}
       {ranker.name}
@@ -60,7 +75,7 @@ const ReadingBook = ({ book, failed, onRead, onLibrary }) => (
     {book ? (
       <>
         <p className="rk-pages">{book.readPage} / {book.totalPage}쪽</p>
-        <img className="rk-reading-cover" src={book.cover} alt={book.title} />
+        <SkelImg className="rk-reading-cover" src={book.cover} alt={book.title} />
         <div className="rk-progress">
           <div className="track">
             <div style={{ width: `${book.percent}%` }} />
@@ -74,6 +89,21 @@ const ReadingBook = ({ book, failed, onRead, onLibrary }) => (
     <div className="rk-reading-actions">
       <button type="button" disabled={!book} onClick={onRead}>바로 읽기</button>
       <button type="button" onClick={onLibrary}>내 서재로 가기</button>
+    </div>
+  </section>
+);
+
+// 읽고 있는 책 카드 자리 (불러오는 중)
+const ReadingBookSkeleton = () => (
+  <section className="rk-card rk-reading" aria-hidden="true">
+    <Skeleton className="skel-line rk-pages rk-skel-pages" />
+    <Skeleton className="rk-reading-cover" />
+    <div className="rk-progress">
+      <Skeleton className="rk-skel-track" />
+    </div>
+    <div className="rk-reading-actions">
+      <Skeleton className="rk-skel-button" />
+      <Skeleton className="rk-skel-button" />
     </div>
   </section>
 );
@@ -107,9 +137,10 @@ const WeeklyRank = () => {
 
       <div className="bs-stage" style={{ "--s": scale }}>
         <div className="bs-canvas">
-          <section className="rk-card rk-tier" aria-label={`내 티어 ${data?.tier ?? ""}`}>
+          <section className="rk-card rk-tier" aria-label={`내 티어 ${data?.tier ?? ""}`} aria-busy={!data}>
+            {!data && <Skeleton className="rk-tier-art rk-skel-tier" />}
             {TIER_IMAGES[data?.tier] ? (
-              <img className="rk-tier-art" src={TIER_IMAGES[data.tier]} alt={`${data.tier} 티어`} />
+              <SkelImg className="rk-tier-art" src={TIER_IMAGES[data.tier]} alt={`${data.tier} 티어`} />
             ) : (
               data?.tier && <div className="rk-tier-art empty">{data.tier}</div> // 모르는 티어 값이면 이름만 보여준다. 값이 없으면 빈 카드
             )}
@@ -117,10 +148,11 @@ const WeeklyRank = () => {
 
           <section className="rk-competitors">
             <h2>경쟁자들이 이런 책을 읽고 있어요!</h2>
-            <div className="rk-competitor-books">
+            <div className="rk-competitor-books" aria-busy={!data}>
+              {!data && Array.from({ length: COMPETITOR_SKELETONS }, (_, i) => <Skeleton key={i} className="rk-skel-book" />)}
               {data?.competitorBooks.map((book, i) => (
                 <button key={`${book.id ?? book.isbn}-${i}`} type="button" onClick={() => openBook(book)} aria-label={`${book.title} 상세 보기`}>
-                  <img src={book.cover} alt={book.title} />
+                  <SkelImg src={book.cover} alt={book.title} />
                 </button>
               ))}
               {data && data.competitorBooks.length === 0 && (
@@ -133,6 +165,16 @@ const WeeklyRank = () => {
 
           <section className="rk-card rk-ranking">
             <h2>순위</h2>
+            {!data && (
+              <>
+                <ul className="rk-mine">
+                  <RankRowSkeleton />
+                </ul>
+                <ul className="rk-list">
+                  {Array.from({ length: RANK_SKELETONS }, (_, i) => <RankRowSkeleton key={i} />)}
+                </ul>
+              </>
+            )}
             {data?.needLogin && <p className="rk-ranking-empty">로그인이 필요해요.</p>}
             {data?.failed && <p className="rk-ranking-empty">순위를 불러오지 못했어요.</p>}
             {data && !data.needLogin && !data.failed && (
@@ -150,7 +192,7 @@ const WeeklyRank = () => {
             )}
           </section>
 
-          {data && <ReadingBook book={data.readingBook} failed={data.failed} onRead={readNow} onLibrary={goLibrary} />}
+          {data ? <ReadingBook book={data.readingBook} failed={data.failed} onRead={readNow} onLibrary={goLibrary} /> : <ReadingBookSkeleton />}
         </div>
       </div>
     </div>

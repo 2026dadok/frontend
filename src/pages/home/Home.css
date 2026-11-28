@@ -83,6 +83,9 @@ a.home-shelf-book { display: block; cursor: pointer; }
 .home-recommend-books { flex: 1; min-height: 0; display: flex; justify-content: space-between; gap: 12px; }
 .home-recommend-books button { flex: none; height: 100%; max-width: 16%; padding: 0; border: 0; background: none; cursor: pointer; display: flex; }
 .home-recommend-books img { height: 100%; width: auto; max-width: 100%; object-fit: contain; border: 1px solid #eee; } /* 표지 원래 비율 유지, 칸 사이는 균등 간격 */
+/* 불러오는 동안의 표지 자리 (표지 비율 154:228). 그림이 오기 전에는 폭을 몰라서 표지 비율로 잡는다 */
+.home-recommend-skel { flex: none; height: 100%; aspect-ratio: 154 / 228; max-width: 16%; }
+.home-recommend-books img.skel { aspect-ratio: 154 / 228; }
 
 /* 퀘스트 공통 */
 .home-quest-head { display: flex; align-items: center; gap: 14px; }

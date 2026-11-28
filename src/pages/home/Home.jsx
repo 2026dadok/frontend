@@ -11,6 +11,7 @@ import {
   fetchRandomQuote,
 } from "./homeApi";
 import { getDraft } from "../review/reviewExtras";
+import { SkelImg, Skeleton } from "../../components/Skeleton";
 import "./Home.css";
 
 import xpIcon from "../../images/icon-xp.png";
@@ -20,6 +21,8 @@ import giftSmallIcon from "../../images/icon-gift.png";
 import mascotImg from "../../images/mascot.png";
 
 const SHELF_MAX_BOOKS = 5; // 책 최대 5권 + 항상 마지막에 + 칸
+const SHELF_SKELETONS = 3; // 서재를 불러오는 동안 보여줄 책 자리 수
+const RECOMMEND_SKELETONS = 6; // 추천 도서를 불러오는 동안 보여줄 표지 자리 수
 
 // 퀘스트 내용·진행도·완료 여부는 모두 백엔드(GET /auth/main_page) 값만 쓴다. 프런트가 정하지 않는다.
 // 서버 응답을 받기 전이나 실패했을 때는 안내 문구만 보여준다.
@@ -27,32 +30,40 @@ const LOADING = undefined; // useLoad 가 아직 응답을 받지 못함
 // 불러오지 못했을 때는 0 대신 "-" 로 보여준다 (진짜 0 과 헷갈리지 않게)
 const EMPTY_WEEKLY = { title: "", current: null, goal: null, xp: null };
 const EMPTY_DAILY = { quests: [], allClearXp: null };
+const NO_BOOKS = []; // 책 목록을 불러오지 못했을 때 (렌더마다 새 배열을 만들지 않게 한 번만 만든다)
 
-const useLoad = (loader, initial) => {
+// failed: 불러오지 못했을 때 쓸 값 (주지 않으면 처음 값 그대로)
+const useLoad = (loader, initial, failed = initial) => {
   const [data, setData] = useState(initial);
   useEffect(() => {
     let alive = true;
     Promise.resolve()
       .then(loader)
       .then((v) => alive && v !== undefined && setData(v))
-      .catch((e) => console.error(e));
+      .catch((e) => {
+        console.error(e);
+        if (alive) setData(failed);
+      });
     return () => {
       alive = false;
     };
-  }, [loader]);
+  }, [loader, failed]);
   return data;
 };
 
+// books 가 LOADING(undefined) 이면 아직 불러오는 중 → 책 자리에 스켈레톤
 const Shelf = ({ title, books, to }) => {
-  const slots = books.slice(0, SHELF_MAX_BOOKS);
+  const slots = (books ?? []).slice(0, SHELF_MAX_BOOKS);
   return (
     <section className="home-card home-shelf">
       <h2 className="home-shelf-title">{title}</h2>
       <Link to={to} className="home-more">전체 보기</Link>
-      <div className="home-shelf-books">
+      <div className="home-shelf-books" aria-busy={books === LOADING}>
+        {books === LOADING &&
+          Array.from({ length: SHELF_SKELETONS }, (_, i) => <Skeleton key={i} className="home-shelf-book" />)}
         {slots.map((b) => (
           <Link key={`${b.id}-${b.friendId ?? ""}`} to={to} className="home-shelf-book" aria-label={`${b.title} 서고에서 보기`}>
-            <img src={b.cover} alt={b.title} />
+            <SkelImg src={b.cover} alt={b.title} />
             {b.completed && <CompleteBadge className="home-badge" />}
           </Link>
         ))}
@@ -68,10 +79,12 @@ const Recommend = ({ books, onOpen }) => (
   <section className="home-card home-recommend">
     <h2>이달의 추천 도서</h2>
     <p>그리움을 닮은 계절, 그리움을 닮은 소설</p>
-    <div className="home-recommend-books">
-      {books.map((b) => (
+    <div className="home-recommend-books" aria-busy={books === LOADING}>
+      {books === LOADING &&
+        Array.from({ length: RECOMMEND_SKELETONS }, (_, i) => <Skeleton key={i} className="home-recommend-skel" />)}
+      {(books ?? []).map((b) => (
         <button key={b.id} type="button" onClick={() => onOpen(b)} aria-label={`${b.title} 상세 보기`}>
-          <img src={b.cover} alt={b.title} />
+          <SkelImg src={b.cover} alt={b.title} />
         </button>
       ))}
     </div>
@@ -173,9 +186,10 @@ const QuoteBubble = ({ quote }) => (
 );
 
 const Home = () => {
-  const myBooks = useLoad(fetchMyLibraryBooks, []);
-  const sharedBooks = useLoad(fetchSharedLibraryBooks, []);
-  const recommended = useLoad(fetchRecommendedBooks, []);
+  // 책 목록은 받기 전에는 LOADING(스켈레톤), 실패하면 빈 목록
+  const myBooks = useLoad(fetchMyLibraryBooks, LOADING, NO_BOOKS);
+  const sharedBooks = useLoad(fetchSharedLibraryBooks, LOADING, NO_BOOKS);
+  const recommended = useLoad(fetchRecommendedBooks, LOADING, NO_BOOKS);
   const main = useLoad(loadMainPage, LOADING); // null = 서버 없음·실패
   const questNote = main === LOADING ? "퀘스트를 불러오는 중이에요." : "퀘스트를 불러오지 못했어요.";
   const weekly = main?.weekly ?? EMPTY_WEEKLY;

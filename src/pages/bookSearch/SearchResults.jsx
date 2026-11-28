@@ -1,4 +1,7 @@
 import { ListStatus, PageArea, Pagination } from "./parts";
+import { SkelImg, Skeleton } from "../../components/Skeleton";
+
+const RESULT_SKELETONS = 3; // 검색하는 동안 보여줄 결과 카드 수
 
 // 2번 화면: 검색 결과. 한 쪽에 20권씩, 아래 쪽 번호로 넘긴다
 const SearchResults = ({ results, onOpen, onAddMine, onAddShared }) => {
@@ -14,6 +17,23 @@ const SearchResults = ({ results, onOpen, onAddMine, onAddShared }) => {
         {loading && !total ? "검색 중…" : `검색 결과 ( ${total} )`}
       </h2>
 
+      {loading &&
+        Array.from({ length: RESULT_SKELETONS }, (_, i) => (
+          <div key={i} className="bs-result" aria-hidden="true">
+            <Skeleton className="bs-result-cover" />
+            <div className="bs-result-body">
+              <Skeleton className="skel-line bs-skel-heading" />
+              <Skeleton className="skel-line bs-skel-text" />
+              <Skeleton className="skel-line bs-skel-text" />
+              <Skeleton className="skel-line bs-skel-text short" />
+            </div>
+            <div className="bs-result-actions">
+              <Skeleton className="bs-skel-pill" />
+              <Skeleton className="bs-skel-pill" />
+              <Skeleton className="bs-skel-pill" />
+            </div>
+          </div>
+        ))}
       {!loading && books.map((b) => (
         <article
           key={b.id}
@@ -24,7 +44,7 @@ const SearchResults = ({ results, onOpen, onAddMine, onAddShared }) => {
             if (e.target === e.currentTarget && e.key === "Enter") onOpen(b);
           }}
         >
-          <img className="bs-result-cover" src={b.cover} alt={b.title} />
+          <SkelImg className="bs-result-cover" src={b.cover} alt={b.title} />
           <div className="bs-result-body">
             <h3>
               {b.title}
@@ -48,7 +68,7 @@ const SearchResults = ({ results, onOpen, onAddMine, onAddShared }) => {
       ))}
 
       <ListStatus
-        loading={loading && total > 0}
+        loading={false /* 불러오는 중에는 위의 스켈레톤을 보여준다 */}
         error={error}
         empty={!loading && !books.length}
         emptyText="검색 결과가 없어요."

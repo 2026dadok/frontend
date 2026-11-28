@@ -1,4 +1,7 @@
 import { ListStatus, PageArea, Pagination } from "./parts";
+import { SkelImg, Skeleton } from "../../components/Skeleton";
+
+const GRID_SKELETONS = 8; // 불러오는 동안 보여줄 책 자리 수 (두 줄)
 import { GENRE_OPTIONS } from "./genres";
 import mascotImg from "../../images/v.png";
 import askImg from "../../images/da-question.png";
@@ -19,17 +22,25 @@ const BookList = ({ list, genre, onGenreChange, onOpen }) => {
       </div>
 
       <PageArea className="bs-list-scroll" page={page}>
-        <div className="bs-grid">
+        <div className="bs-grid" aria-busy={loading}>
+          {loading &&
+            Array.from({ length: GRID_SKELETONS }, (_, i) => (
+              <div key={i} className="bs-grid-book" aria-hidden="true">
+                <Skeleton className="bs-skel-cover" />
+                <Skeleton className="skel-line bs-skel-title" />
+                <Skeleton className="skel-line bs-skel-author" />
+              </div>
+            ))}
           {!loading && books.map((b) => (
             <button key={b.id} type="button" className="bs-grid-book" onClick={() => onOpen(b)}>
-              <img src={b.cover} alt="" />
+              <SkelImg src={b.cover} alt="" />
               <span className="bs-grid-title">{b.title}</span>
               {b.author && <span className="bs-grid-author">{b.author}</span>}
             </button>
           ))}
         </div>
         <ListStatus
-          loading={loading}
+          loading={false /* 불러오는 중에는 위의 스켈레톤을 보여준다 */}
           error={error}
           empty={!loading && !books.length}
           emptyText="책 목록이 비어 있어요."
