@@ -8,7 +8,8 @@ import { fetchBookIntro } from "../bookSearch/bookSearchApi";
 import { addCommentary, canEditCommentary, getCommentaries, getMyLibrary, getSharedLibrary, syncCommentaries, syncMyLibrary, syncSharedLibrary, updateCommentary, updateShelfBook } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { CommentaryDetailModal, CommentaryWriteModal } from "./ReviewModals";
-import { clearDraft, countDays, pageRangeOf } from "./reviewExtras";
+import { clearDraft, countDays, pageRangeOf, recordReadPages } from "./reviewExtras";
+import { saveReadPages } from "../timer/timerApi";
 import { formatDate } from "./format";
 import mascotImg from "../../images/mascot.png";
 import "../bookSearch/BookSearch.css"; // 알림창(.bs-toast)과 오른쪽 위 XP(.bs-xp) 모양을 같이 쓴다
@@ -172,8 +173,20 @@ const Review = () => {
     return true;
   };
 
-  const submitCommentary = async (content) => {
+  // pages: 쓰기 창에서 받은 오늘 읽은 쪽수 { from, to } (타이머로 이미 저장했으면 null)
+  const submitCommentary = async (content, pages) => {
     setSaving(true);
+    if (pages) {
+      // 읽은 쪽수를 먼저 서버(진행도)에 저장한다. 지난번과 같은 쪽이면 저장할 것이 없다
+      const last = Number(book.readPage) || 0;
+      if (pages.to > last && !(await saveReadPages(book, pages.to))) {
+        setSaving(false);
+        showToast("읽은 쪽수를 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
+        return;
+      }
+      recordReadPages(book, pages.from - 1, pages.to); // 감상문 카드에 "시작-끝쪽" 으로 보인다
+      if (pages.to > last) updateShelfBook(book.id, { readPage: pages.to });
+    }
     const result = await addCommentary(book, writeDay, content);
     setSaving(false);
     if (result === "duplicate") {

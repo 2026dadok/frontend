@@ -107,10 +107,27 @@ export const CommentaryDetailModal = ({ scale, label, entry, range, saving, onSa
 
 // 감상문 쓰기. 쓰는 동안은 주위가 어두워지고 [나가기] 로만 닫힌다 (바깥 누르기·Esc·다른 메뉴 이동 불가, 피그마·디자이너).
 // [나가기] 를 누르면 쓰던 글은 버린다 (일반 감상문은 이어 쓰기가 없다. 이어 하기는 AI 감상문만). [완료] 는 저장한다.
+// 오늘 읽은 쪽수 확인. 문제가 없으면 ""
+// 서버는 이전 진행도(지난번 쪽수)보다 낮은 쪽수를 받지 않는다
+const pagesError = (book, from, to) => {
+  const last = Number(book.readPage) || 0;
+  const total = Number(book.totalPage) || null;
+  if (!Number.isInteger(to) || to < 1) return "오늘 어디까지 읽었는지 쪽수를 적어주세요.";
+  if (total && to > total) return `이 책은 ${total}쪽까지 있어요.`;
+  if (to < last) return `지난번에 ${last}쪽까지 읽었어요. ${last}쪽 이상으로 적어주세요.`;
+  if (!Number.isInteger(from) || from < 1 || from > to) return "시작 쪽은 1쪽부터 끝 쪽 사이로 적어주세요.";
+  return "";
+};
+
 export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClose }) => {
   const [content, setContent] = useState("");
   const range = pageRangeOf(book);
   const text = content.trim();
+  // 타이머로 오늘 쪽수를 저장하지 않고 바로 쓰러 왔으면, 오늘 읽은 쪽수(시작 - 끝)를 여기서 받는다 (피그마: 제목 옆 "36 - 58쪽")
+  const askPages = !range;
+  const [fromPage, setFromPage] = useState(() => String((Number(book.readPage) || 0) + 1));
+  const [toPage, setToPage] = useState("");
+  const [pageError, setPageError] = useState("");
 
   return (
     <Overlay scale={scale} label="감상문 쓰기">
@@ -118,12 +135,42 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
         className="review-modal-card write"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text && !saving) onSubmit(text);
+          if (!text || saving) return;
+          if (!askPages) {
+            onSubmit(text, null);
+            return;
+          }
+          const from = Number(fromPage);
+          const to = Number(toPage);
+          const error = pagesError(book, from, to);
+          setPageError(error);
+          if (!error) onSubmit(text, { from, to });
         }}
       >
         <header>
           <h2>이 책의 감상문 쓰기 | {day}일차</h2>
           {range && <span className="review-modal-pages">{range}</span>}
+          {askPages && (
+            <div className="review-write-pages" role="group" aria-label="오늘 읽은 쪽수">
+              <input
+                inputMode="numeric"
+                value={fromPage}
+                placeholder="시작"
+                aria-label="오늘 읽기 시작한 쪽"
+                onChange={(e) => setFromPage(e.target.value.replace(/\D/g, "").slice(0, 5))}
+              />
+              <span>-</span>
+              <input
+                inputMode="numeric"
+                value={toPage}
+                placeholder="끝"
+                aria-label="오늘 마지막으로 읽은 쪽"
+                onChange={(e) => setToPage(e.target.value.replace(/\D/g, "").slice(0, 5))}
+              />
+              <span>쪽</span>
+            </div>
+          )}
+          {pageError && <p className="review-write-page-error" role="alert">{pageError}</p>}
         </header>
 
         <div className="review-write-body">
@@ -152,7 +199,7 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
           <button type="button" className="skip" onClick={onClose}>
             나가기
           </button>
-          <button type="submit" className="done" disabled={!text || saving}>
+          <button type="submit" className="done" disabled={!text || saving || (askPages && !toPage)}>
             완료
           </button>
         </footer>

@@ -1,5 +1,5 @@
 // 감상문 화면들(감상문, AI 감상문, 홈, 타이머)이 같이 쓰는 것들.
-import { memRead, memWrite, tokenUserId } from "../../api/session";
+import { tokenUserId } from "../../api/session";
 import { daysSince } from "../bookSearch/bookStore";
 
 // ───────── 일차 계산 ─────────
@@ -23,26 +23,41 @@ const dateKey = (date = new Date()) => new Date(date).toLocaleDateString("sv-SE"
 
 // ───────── 일차별 읽은 쪽수 ─────────
 // 백엔드는 날짜별 쪽수를 저장하지 않는다 (읽은 시간만 날짜별로 남긴다).
-// 그래서 타이머로 쪽수를 저장할 때 "어디부터 어디까지" 읽었는지 이 탭의 메모리에 남겨 둔다 (새로 열면 사라진다).
+// 그래서 쪽수를 저장할 때(타이머, 감상문 쓰기 창) "어디부터 어디까지" 읽었는지 sessionStorage 에 남겨 둔다.
+// 새로고침해도 남고, 탭을 닫으면 사라진다. 다른 계정 것이 섞이지 않게 로그인 아이디별로 둔다. (localStorage 는 쓰지 않는다)
 // TODO: 백엔드가 감상문(또는 날짜별 기록)에 시작·끝 쪽수를 주면 그 값을 쓴다 → pageRangeOf 의 entry.pages
-const RANGE_KEY = "pageRanges";
+const rangeKey = () => `dadok.pageRanges.${tokenUserId()}`;
+const readRanges = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(rangeKey())) ?? {};
+  } catch {
+    return {};
+  }
+};
+const writeRanges = (all) => {
+  try {
+    sessionStorage.setItem(rangeKey(), JSON.stringify(all));
+  } catch {
+    // 저장이 막힌 브라우저에서는 쪽수를 남기지 않는다
+  }
+};
 
 export const recordReadPages = (book, fromPage, toPage) => {
   const to = Number(toPage);
   if (!Number.isInteger(to) || to < 1) return;
   const from = Math.min(to, Math.max(1, (Number(fromPage) || 0) + 1)); // 지난번 쪽수 다음부터
-  const all = memRead(RANGE_KEY, {});
+  const all = readRanges();
   const mine = all[bookKey(book)] ?? {};
   const today = mine[dateKey()];
   // 하루에 여러 번 읽으면 처음 시작한 쪽 ~ 마지막 쪽
   mine[dateKey()] = { from: today ? Math.min(today.from, from) : from, to: Math.max(today?.to ?? 0, to) };
-  memWrite(RANGE_KEY, { ...all, [bookKey(book)]: mine });
+  writeRanges({ ...all, [bookKey(book)]: mine });
 };
 
 // "150-182쪽" (모르면 "")
 export const pageRangeOf = (book, entryOrDate) => {
   const fromServer = entryOrDate?.pages; // TODO: 백엔드 필드 이름이 정해지면 bookStore 에서 { from, to } 로 넣는다
-  const range = fromServer ?? memRead(RANGE_KEY, {})[bookKey(book)]?.[dateKey(entryOrDate?.date ?? entryOrDate ?? new Date())];
+  const range = fromServer ?? readRanges()[bookKey(book)]?.[dateKey(entryOrDate?.date ?? entryOrDate ?? new Date())];
   if (!range?.to) return "";
   return range.from && range.from !== range.to ? `${range.from}-${range.to}쪽` : `${range.to}쪽`;
 };
