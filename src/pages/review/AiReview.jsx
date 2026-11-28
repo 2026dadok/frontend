@@ -40,6 +40,8 @@ const AiReview = () => {
   const [input, setInput] = useState("");
   const [review, setReview] = useState(null); // { id, content, date }
   const listRef = useRef(null);
+  // 감상문을 만들 수 있게 돼도 독다지가 더 물으면 계속 답할 수 있다. 메시지가 20개에 거의 차면 그때만 입력을 막는다
+  const full = messages.length >= MAX_MESSAGES - 1;
 
   // 오늘이 몇 일차인지 (감상문 화면과 같은 계산)
   useEffect(() => {
@@ -63,15 +65,16 @@ const AiReview = () => {
       return;
     }
     setMessages([...history, { role: "assistant", content: result.question }]);
+    // 한 번 "만들 수 있음"이 되면 계속 이야기해도 [감상문 만들기] 는 남겨 둔다.
     // 메시지는 20개까지만 보낼 수 있다. 거의 찼으면 지금까지의 이야기로 감상문을 만든다
-    setReady(result.ready || history.length + 1 >= MAX_MESSAGES - 1);
+    setReady((before) => before || result.ready || history.length + 1 >= MAX_MESSAGES - 1);
   };
 
   // 첫 질문. 이어 하는 중이면 묻지 않는다 (마지막 말이 내 답이면 그 답에 대한 질문만 다시 받는다)
   useEffect(() => {
     if (!book) return;
     if (!saved) Promise.resolve().then(() => ask([]));
-    else if (saved.messages.at(-1)?.role === "user" && !saved.ready) Promise.resolve().then(() => ask(saved.messages));
+    else if (saved.messages.at(-1)?.role === "user") Promise.resolve().then(() => ask(saved.messages));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -88,7 +91,7 @@ const AiReview = () => {
   const send = (e) => {
     e.preventDefault();
     const text = input.trim();
-    if (!text || waiting || ready) return;
+    if (!text || waiting || full) return;
     setInput("");
     ask([...messages, { role: "user", content: text }]);
   };
@@ -175,12 +178,12 @@ const AiReview = () => {
                 <input
                   value={input}
                   maxLength={2000}
-                  disabled={ready}
-                  placeholder={ready ? "이제 감상문을 만들어 볼까요?" : "떠오르는 대로 적어보아요"}
+                  disabled={full}
+                  placeholder={full ? "이제 감상문을 만들어 볼까요?" : ready ? "더 이야기하거나 감상문을 만들어 보아요" : "떠오르는 대로 적어보아요"}
                   aria-label="독다지에게 답하기"
                   onChange={(e) => setInput(e.target.value)}
                 />
-                <button type="submit" disabled={!input.trim() || waiting || ready}>
+                <button type="submit" disabled={!input.trim() || waiting || full}>
                   보내기
                 </button>
               </form>
