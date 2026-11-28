@@ -115,7 +115,7 @@ const pagesError = (book, from, to) => {
   if (!Number.isInteger(to) || to < 1) return "오늘 어디까지 읽었는지 쪽수를 적어주세요.";
   if (total && to > total) return `이 책은 ${total}쪽까지 있어요.`;
   if (to < last) return `지난번에 ${last}쪽까지 읽었어요. ${last}쪽 이상으로 적어주세요.`;
-  if (!Number.isInteger(from) || from < 1 || from > to) return "시작 쪽은 1쪽부터 끝 쪽 사이로 적어주세요.";
+  if (!Number.isInteger(from) || from < 1) return "시작 쪽을 적어주세요.";
   return "";
 };
 
@@ -144,7 +144,8 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
           const to = Number(toPage);
           const error = pagesError(book, from, to);
           setPageError(error);
-          if (!error) onSubmit(text, { from, to });
+          // 같은 날 더 읽지 않고 또 쓰면 시작 쪽(지난번 다음 쪽)이 끝 쪽보다 클 수 있다 → 끝 쪽 하나로 본다
+          if (!error) onSubmit(text, { from: Math.min(from, to), to });
         }}
       >
         <header>

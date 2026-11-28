@@ -92,7 +92,8 @@ const Timer = () => {
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [toast, showToast] = useToast();
 
-  // 목표 시간 응답이 늦게 와도, 이미 읽기를 시작했거나 직접 바꿨으면 덮어쓰지 않는다
+  // 목표 시간 응답(내 정보에 저장한 목표 시간)이 늦게 와도, 이미 읽기를 시작했거나 칸을 눌러 고치기 시작했으면 덮어쓰지 않는다
+  // (서버가 느리면 칸을 누른 뒤에 값이 와서 00:30 이 저장된 목표 시간으로 갑자기 바뀌었다)
   const goalTouchedRef = useRef(false);
   useEffect(() => {
     let alive = true;
@@ -146,10 +147,14 @@ const Timer = () => {
       showToast(total ? `1 ~ ${total} 사이의 쪽수를 입력해주세요.` : "읽은 쪽수를 입력해주세요.");
       return;
     }
-    // 서버는 이전 진행도보다 낮은 쪽수를 받지 않는다
+    // 책을 읽었으면 지난번 쪽수보다 더 나가야 한다 (같은 쪽은 받지 않는다. 서버도 낮은 쪽수는 받지 않는다)
     const minPage = Number(book.readPage) || 0;
-    if (readPage < minPage) {
-      showToast(`지난번에 ${minPage}쪽까지 읽었어요. ${minPage}쪽 이상으로 입력해주세요.`);
+    if (readPage <= minPage) {
+      if (total && minPage >= total) {
+        showToast("이미 마지막 쪽까지 읽은 책이에요.");
+        return;
+      }
+      showToast(`지난번에 ${minPage}쪽까지 읽었어요. ${minPage + 1}쪽 이상으로 입력해주세요.`);
       return;
     }
     setSaving(true);
@@ -227,6 +232,9 @@ const Timer = () => {
           <GoalTimeInput
             className="tm-time"
             value={goal}
+            onFocus={() => {
+              goalTouchedRef.current = true;
+            }}
             onChange={(value) => {
               goalTouchedRef.current = true;
               setGoal(value);

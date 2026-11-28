@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { TIME_PARTS } from "./goalTime";
 
-const GoalTimeInput = ({ value, onChange, className }) => {
+// onFocus: 칸을 누르면 알린다 (타이머: 서버 목표 시간이 늦게 와도 고치는 중인 값을 덮어쓰지 않게)
+const GoalTimeInput = ({ value, onChange, onFocus, className }) => {
   const refs = useRef([]);
   const startValue = useRef([]);
   const parts = TIME_PARTS.map((_, i) => value.split(":")[i] ?? "");
@@ -50,6 +51,7 @@ const GoalTimeInput = ({ value, onChange, className }) => {
             placeholder="00"
             value={parts[i]}
             onFocus={(e) => {
+              onFocus?.();
               startValue.current[i] = latest.current[i];
               e.target.select();
             }}

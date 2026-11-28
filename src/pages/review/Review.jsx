@@ -8,7 +8,7 @@ import { fetchBookIntro } from "../bookSearch/bookSearchApi";
 import { addCommentary, canEditCommentary, getCommentaries, getMyLibrary, getSharedLibrary, syncCommentaries, syncMyLibrary, syncSharedLibrary, updateCommentary, updateShelfBook } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { CommentaryDetailModal, CommentaryWriteModal } from "./ReviewModals";
-import { clearDraft, countDays, pageRangeOf, recordReadPages } from "./reviewExtras";
+import { attachReadPages, clearDraft, countDays, pageRangeOf, recordReadPages } from "./reviewExtras";
 import { saveReadPages } from "../timer/timerApi";
 import { formatDate } from "./format";
 import mascotImg from "../../images/mascot.png";
@@ -109,11 +109,12 @@ const Review = () => {
       if (!wantsWrite) return;
       const day = countDays(book, list);
       if (!list.some((e) => e.day === day)) setWriteDay(day);
+      else showToast("오늘의 감상문은 이미 작성했어요."); // 공동서재는 하루 한 번
     });
     return () => {
       alive = false;
     };
-  }, [book, isFriend, wantsWrite]);
+  }, [book, isFriend, wantsWrite, showToast]);
 
   const { days, completedDay } = useMemo(() => {
     const total = countDays(book, entries);
@@ -184,7 +185,7 @@ const Review = () => {
         showToast("읽은 쪽수를 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
         return;
       }
-      recordReadPages(book, pages.from - 1, pages.to); // 감상문 카드에 "시작-끝쪽" 으로 보인다
+      recordReadPages(book, pages.from - 1, pages.to); // 저장하면 이 감상문 카드에 "시작-끝쪽" 으로 붙는다
       if (pages.to > last) updateShelfBook(book.id, { readPage: pages.to });
     }
     const result = await addCommentary(book, writeDay, content);
@@ -198,6 +199,7 @@ const Review = () => {
       showToast(content.length > 300 ? "지금은 300자까지만 저장할 수 있어요." : "감상문을 저장하지 못했어요.");
       return;
     }
+    attachReadPages(book, writeDay); // 지금까지 읽은 쪽수를 이 일차의 감상문에 붙인다
     clearDraft(book); // 이 책을 AI 감상문으로 쓰다 만 기록이 있으면 지운다 (오늘 감상문을 썼으니)
     setWriteDay(null);
     setVersion((v) => v + 1);
@@ -253,7 +255,8 @@ const Review = () => {
                 key={day}
                 day={day}
                 entry={entryOf(day)}
-                range={entryOf(day) ? pageRangeOf(book, entryOf(day)) : ""}
+                // 쓴 감상문은 그 일차의 쪽수, 아직 안 쓴 마지막 일차는 지금까지 읽은 쪽수. 친구 감상문의 쪽수는 모른다
+                range={isFriend ? "" : entryOf(day) ? pageRangeOf(book, entryOf(day)) : day === days[0] ? pageRangeOf(book) : ""}
                 completed={day === completedDay}
                 canWrite={!isFriend}
                 onOpen={() => setOpenDay(day)}
@@ -271,7 +274,7 @@ const Review = () => {
           scale={scale}
           label={dayLabel(openDay)}
           entry={entryOf(openDay)}
-          range={pageRangeOf(book, entryOf(openDay))}
+          range={isFriend ? "" : pageRangeOf(book, entryOf(openDay))}
           saving={saving}
           onSave={!isFriend && canEditCommentary(book, entryOf(openDay)) ? (content) => editCommentary(entryOf(openDay), content) : undefined}
           onPrev={goPrev}

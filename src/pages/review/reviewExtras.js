@@ -5,28 +5,29 @@ import { daysSince } from "../bookSearch/bookStore";
 // ───────── 일차 계산 ─────────
 // 일차는 백엔드가 정한다.
 //   공동서재 책: 함께 읽기 시작한 날부터 센 날짜 (서버가 시작일 started_at 을 준다)
-//   나의 서재 책: 감상문을 쓴 순서 (1번째, 2번째 …). 서재 응답에 담은 날짜가 없어서 날짜로는 셀 수 없다.
-//     그래서 오늘 이미 썼으면 마지막 일차가, 아니면 그다음 일차가 오늘이다.
-const isToday = (iso) => Boolean(iso) && new Date(iso).toDateString() === new Date().toDateString();
+//   나의 서재 책: 감상문을 쓴 순서 (1번째, 2번째 …). 하루에 몇 번이든 쓸 수 있다 (백엔드도 여러 번 받는다).
+//     그래서 늘 "마지막으로 쓴 일차 + 1" 칸이 비어 있고, 다음 감상문은 그 일차가 된다.
+//   공동서재 책: 백엔드가 하루 한 번만 받는다 (POST /shared-readings/{id}/reflections → 409).
+//     TODO: 백엔드가 여러 번 받게 바뀌면 나의 서재처럼 바꾼다
 export const countDays = (book, entries) => {
   const lastWritten = Math.max(0, ...entries.map((e) => e.day));
-  if (!Number.isInteger(book?.jointId)) {
-    const today = entries.some((e) => isToday(e.date)) ? lastWritten : lastWritten + 1;
-    return Math.max(1, today);
-  }
+  if (!Number.isInteger(book?.jointId)) return lastWritten + 1;
   return Math.max(1, lastWritten, book.startedAt ? daysSince(book.startedAt) + 1 : 1);
 };
 
 // 책을 구분하는 값 (공동서재는 같은 책이라도 친구마다 다르다)
 const bookKey = (book) => (Number.isInteger(book?.jointId) ? `joint-${book.jointId}` : String(book?.id ?? ""));
-const dateKey = (date = new Date()) => new Date(date).toLocaleDateString("sv-SE"); // yyyy-MM-dd (기기 날짜)
 
 // ───────── 일차별 읽은 쪽수 ─────────
 // 백엔드는 날짜별 쪽수를 저장하지 않는다 (읽은 시간만 날짜별로 남긴다).
 // 그래서 쪽수를 저장할 때(타이머, 감상문 쓰기 창) "어디부터 어디까지" 읽었는지 sessionStorage 에 남겨 둔다.
 // 새로고침해도 남고, 탭을 닫으면 사라진다. 다른 계정 것이 섞이지 않게 로그인 아이디별로 둔다. (localStorage 는 쓰지 않는다)
+//
+// 읽은 쪽수는 "아직 감상문에 안 붙은 기록(pending)"으로 모아 두었다가, 감상문을 저장할 때 그 일차에 붙인다.
+//   → 감상문을 먼저 쓰고 나중에 책을 읽어도, 이미 쓴 감상문에 나중 쪽수가 붙지 않는다 (다음 감상문의 쪽수가 된다)
+// 저장 모양: { [책]: { pending: { from, to } | null, days: { [일차]: { from, to } } } }
 // TODO: 백엔드가 감상문(또는 날짜별 기록)에 시작·끝 쪽수를 주면 그 값을 쓴다 → pageRangeOf 의 entry.pages
-const rangeKey = () => `dadok.pageRanges.${tokenUserId()}`;
+const rangeKey = () => `dadok.pageRanges.v2.${tokenUserId()}`;
 const readRanges = () => {
   try {
     return JSON.parse(sessionStorage.getItem(rangeKey())) ?? {};
@@ -41,25 +42,41 @@ const writeRanges = (all) => {
     // 저장이 막힌 브라우저에서는 쪽수를 남기지 않는다
   }
 };
+const rangesOf = (book) => readRanges()[bookKey(book)] ?? { pending: null, days: {} };
+const saveRangesOf = (book, mine) => writeRanges({ ...readRanges(), [bookKey(book)]: mine });
 
+const formatRange = (range) => {
+  if (!range?.to) return "";
+  return range.from && range.from !== range.to ? `${range.from}-${range.to}쪽` : `${range.to}쪽`;
+};
+
+// 쪽수를 저장했을 때: 지난번 쪽수(fromPage) 다음부터 toPage 까지 읽었다고 남긴다.
+// 감상문을 쓰기 전에 여러 번 읽으면 처음 시작한 쪽 ~ 마지막 쪽으로 합친다
 export const recordReadPages = (book, fromPage, toPage) => {
   const to = Number(toPage);
   if (!Number.isInteger(to) || to < 1) return;
-  const from = Math.min(to, Math.max(1, (Number(fromPage) || 0) + 1)); // 지난번 쪽수 다음부터
-  const all = readRanges();
-  const mine = all[bookKey(book)] ?? {};
-  const today = mine[dateKey()];
-  // 하루에 여러 번 읽으면 처음 시작한 쪽 ~ 마지막 쪽
-  mine[dateKey()] = { from: today ? Math.min(today.from, from) : from, to: Math.max(today?.to ?? 0, to) };
-  writeRanges({ ...all, [bookKey(book)]: mine });
+  const from = Math.min(to, Math.max(1, (Number(fromPage) || 0) + 1));
+  const mine = rangesOf(book);
+  const before = mine.pending;
+  mine.pending = { from: before ? Math.min(before.from, from) : from, to: Math.max(before?.to ?? 0, to) };
+  saveRangesOf(book, mine);
+};
+
+// 감상문을 저장했을 때: 모아 둔 쪽수를 그 일차에 붙인다
+export const attachReadPages = (book, day) => {
+  const mine = rangesOf(book);
+  if (!mine.pending || !Number.isInteger(day)) return;
+  mine.days = { ...mine.days, [day]: mine.pending };
+  mine.pending = null;
+  saveRangesOf(book, mine);
 };
 
 // "150-182쪽" (모르면 "")
-export const pageRangeOf = (book, entryOrDate) => {
-  const fromServer = entryOrDate?.pages; // TODO: 백엔드 필드 이름이 정해지면 bookStore 에서 { from, to } 로 넣는다
-  const range = fromServer ?? readRanges()[bookKey(book)]?.[dateKey(entryOrDate?.date ?? entryOrDate ?? new Date())];
-  if (!range?.to) return "";
-  return range.from && range.from !== range.to ? `${range.from}-${range.to}쪽` : `${range.to}쪽`;
+//   entry(감상문)를 주면 그 일차의 쪽수, 안 주면 아직 감상문에 안 붙은 쪽수(쓰기 창·빈 카드용)
+export const pageRangeOf = (book, entry) => {
+  if (entry?.pages) return formatRange(entry.pages); // TODO: 백엔드 필드 이름이 정해지면 bookStore 에서 { from, to } 로 넣는다
+  const mine = rangesOf(book);
+  return formatRange(entry ? mine.days?.[entry.day] : mine.pending);
 };
 
 // ───────── 하다 만 AI 감상문 (이어 하기) ─────────

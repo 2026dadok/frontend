@@ -7,7 +7,7 @@ import { syncCommentaries } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { AskMascot, VMascot } from "../../components/Mascots";
 import { aiErrorMessage, askNextQuestion, deleteReview, generateReview, MAX_MESSAGES } from "./aiReviewApi";
-import { aiDraftFor, clearDraft, countDays, saveAiDraft } from "./reviewExtras";
+import { aiDraftFor, attachReadPages, clearDraft, countDays, saveAiDraft } from "./reviewExtras";
 import { MAX_LENGTH } from "./ReviewModals";
 import { formatDate } from "./format";
 import moleImg from "../../images/dokddage.png";
@@ -105,6 +105,7 @@ const AiReview = () => {
       return;
     }
     clearDraft(); // 감상문이 저장됐으니 홈의 이어 하기 말풍선은 없앤다
+    attachReadPages(book, day); // 타이머로 읽은 쪽수를 이 일차의 감상문에 붙인다 (다시 만들기여도 같은 일차)
     // 다시 만들기였으면 새 감상문이 저장된 뒤 이전 것을 지운다 (감상문이 두 개 남지 않게)
     if (review?.id) deleteReview(review.id);
     setReview({ id: result.reviewId, content: result.content, date: new Date().toISOString() });
