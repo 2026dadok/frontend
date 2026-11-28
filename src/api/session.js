@@ -3,6 +3,8 @@
 // 로그인 정보: sessionStorage
 //   - 브라우저 탭을 닫으면 지워진다 (localStorage 처럼 컴퓨터에 계속 남지 않는다).
 //   - 새로고침해도 로그인이 유지된다.
+//   - 탭을 닫았다 다시 열어도 로그인이 이어진다: 앱을 열 때 access 토큰이 없으면 refresh 쿠키(14일)로
+//     새 토큰을 받는다 (api/client.js 의 restoreSession, main.jsx 에서 부른다). 로그아웃하면 쿠키도 지워진다.
 //   - TODO: 가장 안전한 방법은 백엔드가 토큰을 httpOnly 쿠키로 주는 것이다 (자바스크립트로 읽을 수 없어서 XSS 에도 안전).
 //           백엔드가 쿠키로 바꾸면 여기서 토큰을 저장하지 않고, 요청에 credentials: "include" 만 붙이면 된다.
 //
@@ -66,6 +68,13 @@ export const startSession = ({ token, user }) => {
 // 토큰 재발급(POST /auth/refresh) 후 새 access 토큰으로 바꾼다
 export const updateToken = (token) => {
   session = { ...session, token };
+  saveSession();
+};
+
+// 탭을 새로 열어 refresh 쿠키로 토큰만 받았을 때: 로그인 응답 대신 토큰 주인(아이디)으로 내 정보를 채운다
+export const fillUserFromToken = () => {
+  if (session.user?.ID) return;
+  session = { ...session, user: { ...session.user, ID: tokenUserId() } };
   saveSession();
 };
 

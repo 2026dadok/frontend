@@ -1,5 +1,5 @@
 // 백엔드를 부를 때 공통으로 쓰는 것들.
-import { endSession, getToken, isTokenExpired, tokenUserId, updateToken } from "./session";
+import { endSession, fillUserFromToken, getToken, isTokenExpired, tokenUserId, updateToken } from "./session";
 import { PATHS } from "../routes";
 
 // 서버가 이 시간 안에 답하지 않으면 포기한다 (안 그러면 화면이 "불러오는 중"에서 멈춘다)
@@ -36,6 +36,16 @@ const refreshToken = () => {
       });
   }
   return refreshing;
+};
+
+// 앱을 열 때 한 번: 이 탭에 로그인 정보가 없으면 refresh 쿠키로 로그인을 이어 간다.
+// (탭·브라우저를 닫았다 다시 열어도 refresh 토큰이 살아 있는 14일 동안은 다시 로그인하지 않아도 된다)
+// 쿠키가 없거나 만료됐으면 아무 일도 하지 않는다 → 로그인하지 않은 상태
+export const restoreSession = async () => {
+  if (getToken()) return false;
+  const ok = await refreshToken();
+  if (ok) fillUserFromToken();
+  return ok;
 };
 
 // 헤더의 Authorization 을 지금 토큰으로 바꾼다 (재발급 뒤 다시 보낼 때)
