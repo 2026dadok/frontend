@@ -136,11 +136,6 @@ const AiReview = () => {
             <section className="ai-chat" aria-label="독다지와 감상문 이야기">
               <header>
                 <h1>{heading}</h1>
-                {ready && (
-                  <button type="button" className="ai-make" onClick={make}>
-                    감상문 만들기
-                  </button>
-                )}
               </header>
 
               <ol className="ai-messages" ref={listRef} aria-live="polite">
@@ -189,6 +184,12 @@ const AiReview = () => {
                 </button>
               </form>
             </section>
+          )}
+          {/* 감상문을 만들 만큼 이야기했으면 카드 밖 오른쪽 아래에 [완료] (피그마 'AI 감상문'). 누르면 감상문을 만든다 */}
+          {step === "chat" && ready && (
+            <button type="button" className="ai-make" onClick={make}>
+              완료
+            </button>
           )}
 
           {(step === "writing" || step === "done") && (
