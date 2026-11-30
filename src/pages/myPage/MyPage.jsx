@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { PATHS } from "../../routes";
 import useFitScale from "../../hooks/useFitScale";
+import { Skeleton } from "../../components/Skeleton";
 import { Toast } from "../bookSearch/parts";
 import { applyTitle, fetchMyPage, formatHours } from "./myPageApi";
-import { Banner, Icon, ImagePencil, ProfileImage } from "./parts";
+import { Banner, Icon, ProfileImage } from "./parts";
 import useProfileImages from "./useProfileImages";
 import "../bookSearch/BookSearch.css"; // .bs 버튼·알림 스타일을 같이 쓴다
 import "./MyPage.css";
@@ -44,11 +45,54 @@ const Achievement = ({ item, onUse }) => {
   );
 };
 
-// 마이페이지: 배경·프로필(연필로 바꾸기), 통계, 업적
+// 불러오는 동안 보여주는 자리: 프로필 사진, 아이디·이름, 통계 4칸, 업적 4줄 (진짜 화면과 같은 크기)
+const MyPageSkeleton = ({ profile }) => (
+  <div className="mp-column" aria-busy="true">
+    <div className="mp-profile">
+      {profile ? <ProfileImage image={profile} size={139} /> : <Skeleton className="mp-skel-avatar" />}
+    </div>
+    <Skeleton className="mp-skel-line mp-skel-id" />
+    <Skeleton className="mp-skel-line mp-skel-name" />
+    <Link to={PATHS.mypageEdit} className="mp-edit-link">
+      회원정보 수정 <Icon name="chevron" size={16} strokeWidth={2} />
+    </Link>
+    <section className="mp-section">
+      <h2>통계</h2>
+      <div className="mp-stats">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="mp-stat">
+            <Skeleton className="mp-skel-icon" />
+            <div>
+              <Skeleton className="mp-skel-line mp-skel-label" />
+              <Skeleton className="mp-skel-line mp-skel-value" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+    <section className="mp-section">
+      <h2>업적</h2>
+      <div className="mp-achs">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="mp-ach">
+            <Skeleton className="mp-skel-ach-icon" />
+            <span className="mp-ach-text">
+              <Skeleton className="mp-skel-line mp-skel-ach-title" />
+              <Skeleton className="mp-skel-line mp-skel-ach-desc" />
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+);
+
+// 마이페이지: 배경·프로필, 통계, 업적
+// 배경·프로필 사진은 여기서 바꾸지 않는다. [회원정보 수정] 화면(EditInfo)의 연필로 바꾼다
 const MyPage = () => {
   const scale = useFitScale({ fitHeight: false });
   const [data, setData] = useState(null);
-  const { images, setImages, changeImage, resetToDefault, toast, showToast } = useProfileImages();
+  const { images, setImages, toast, showToast } = useProfileImages();
 
   useEffect(() => {
     let alive = true;
@@ -81,15 +125,16 @@ const MyPage = () => {
       <Toast message={toast} />
       <div className="mp-stage" style={{ "--s": scale }}>
         <div className="mp-top">
-          <Banner image={images.background} />
-          <ImagePencil label="배경 이미지 바꾸기" className="banner" onPick={(file) => changeImage("background", file)} canReset={Boolean(images.background)} onReset={() => resetToDefault("background")} />
+          {/* 불러오는 동안 받아 둔 배경이 없으면 기본 밤하늘 대신 스켈레톤 (밤하늘 → 내 사진으로 바뀌는 깜빡임 방지) */}
+          {!data && !images.background ? <Skeleton className="mp-skel-banner" as="div" /> : <Banner image={images.background} />}
         </div>
+
+        {!data && <MyPageSkeleton profile={images.profile} />}
 
         {data && (
           <div className="mp-column">
             <div className="mp-profile">
               <ProfileImage image={images.profile} size={139} />
-              <ImagePencil label="프로필 사진 바꾸기" className="avatar" onPick={(file) => changeImage("profile", file)} canReset={Boolean(images.profile)} onReset={() => resetToDefault("profile")} />
             </div>
             <h1 className="mp-id">{data.needLogin ? "로그인이 필요해요." : data.failed ? "정보를 불러오지 못했어요." : data.id}</h1>
             <p className="mp-title">

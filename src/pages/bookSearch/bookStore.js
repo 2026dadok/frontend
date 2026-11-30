@@ -130,6 +130,19 @@ export const findInMyLibrary = (book) => {
 // 그때 메시지는 "이미 처리된 요청이거나 중복된 값입니다." 라서, 이 메시지면 "이미 있음"이 아니라 저장 실패로 본다.
 const isDbConflict = (data) => /처리된 요청|중복된 값/.test(String(data?.message ?? ""));
 
+// 처음 보는 책(검색한 책)은 서재에 담을 때 백엔드가 출판사·장르를 비운 채 새로 등록한다.
+// 그런데 실제 DB 의 책 테이블(book_storage)에는 출판사·장르가 "비우면 안 됨"으로 남아 있어서 이 등록이 실패한다 (위 409).
+// 베스트셀러 책은 이미 출판사·장르까지 채워져 등록돼 있어서 이 문제가 없다.
+// 그래서 실패하면 백엔드 책 검색(GET /books/search, 로그인 없이 된다)에 ISBN 을 넣어 책을 모두 채운 채 등록시키고,
+// 그 책 번호(bookId)를 돌려준다. 못 찾으면 null
+const registerBookOnServer = async (book) => {
+  if (!book?.isbn) return null;
+  const { ok, data } = await requestServer("GET", `/books/search?keyword=${encodeURIComponent(book.isbn)}`);
+  if (!ok) return null;
+  const found = listOf(data, "books").find((b) => String(b.isbn13 ?? "") === String(book.isbn));
+  return toInt(found?.bookId);
+};
+
 // "added" | "exists" | "login" | "error"
 // 로그인하지 않았으면 담지 않고 "login" 을 돌려준다.
 // 백엔드(POST /library/books)가 받아줬을 때만 담는다. 표지·출판사는 백엔드 명세에 없어서 메모리 사본에 같이 둔다.
@@ -138,13 +151,18 @@ export const addToMyLibrary = async (book) => {
   if (!isLoggedIn()) return "login";
   const list = getMyLibrary();
   if (findInMyLibrary(book)) return "exists";
-  const { ok, status, data } = await requestServer("POST", "/library/books", {
+  let { ok, status, data } = await requestServer("POST", "/library/books", {
     title: book.title,
     author: book.author,
     total_page: book.pages,
     isbn: book.isbn,
     cover_url: book.cover,
   });
+  if (status === 409 && isDbConflict(data)) {
+    // 새 책 등록 실패 → 책을 채워 등록시킨 뒤 책 번호로 다시 담는다 (위 registerBookOnServer)
+    const bookId = await registerBookOnServer(book);
+    if (bookId) ({ ok, status, data } = await requestServer("POST", "/library/books", { bookId }));
+  }
   if (status === 409 && !isDbConflict(data)) {
     await syncMyLibrary(); // 서버에는 이미 있는데 화면 사본이 오래된 경우
     return "exists";
@@ -224,7 +242,7 @@ export const fetchJointDetail = async (record) => {
 // 요청: { partnerUserId(친구 아이디), partnerName(친구 이름), bookId } — bookId 가 없으면 title·author·total_page·isbn 으로 책을 찾는다.
 // { ok, status } — status 로 실패 이유를 구분한다 (400 본인, 404 아이디·이름 불일치, 409 이미 함께 읽는 중)
 export const requestCoReading = async (friendId, friendName, book) => {
-  const { ok, status, data } = await requestServer("POST", "/shared-readings", {
+  const body = {
     partnerUserId: friendId,
     partnerName: friendName,
     bookId: book?.serverBookId ?? null,
@@ -232,7 +250,13 @@ export const requestCoReading = async (friendId, friendName, book) => {
     author: book?.author,
     total_page: book?.pages ?? book?.totalPage,
     isbn: book?.isbn,
-  });
+  };
+  let { ok, status, data } = await requestServer("POST", "/shared-readings", body);
+  if (status === 409 && isDbConflict(data) && !Number.isInteger(body.bookId)) {
+    // 나의 서재와 같은 이유(새 책 등록 실패)면 책을 채워 등록시킨 뒤 책 번호로 다시 요청한다
+    const bookId = await registerBookOnServer(book);
+    if (bookId) ({ ok, status, data } = await requestServer("POST", "/shared-readings", { ...body, bookId }));
+  }
   // 409 라도 DB 저장 실패(위 isDbConflict)면 "이미 함께 읽는 중"이 아니다 → status 0(일반 실패)로 돌려준다
   return { ok, status: status === 409 && isDbConflict(data) ? 0 : status };
 };
