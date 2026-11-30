@@ -55,13 +55,13 @@
 .home-shelf-books { flex: 1; min-height: 0; display: flex; align-items: center; container-type: size; }
 /* 책 5권 + "+" 칸 = 6칸. 기본은 카드 높이에 맞춘 크기, 카드가 좁으면 6칸이 한 줄에 들어가게 줄어든다 (간격 5개는 최소 20px, + 오른쪽 여백 10px) */
 .home-shelf-book, .home-shelf-add {
-  position: relative; flex: 0 0 auto; aspect-ratio: 154 / 228; border-radius: 4px;
+  position: relative; flex: 0 0 auto; aspect-ratio: 154 / 228; border-radius: 6px;
   width: min(calc(100cqh * 154 / 228), calc((100cqw - 5 * 20px - 10px) / 6));
 }
 /* 남는 너비를 간격 5개에 똑같이 나눈다. 5권이 다 차면 + 칸 옆 간격도 책 사이 간격과 같아진다 */
 .home-shelf-book { margin-right: calc((100cqw - 10px - 6 * min(calc(100cqh * 154 / 228), calc((100cqw - 5 * 20px - 10px) / 6))) / 5); } /* 칸 너비 식을 변수로 빼면 창 크기를 바꿀 때 다시 계산되지 않아 그대로 적었다 */
 a.home-shelf-book { display: block; cursor: pointer; }
-.home-shelf-book img { width: 100%; height: 100%; object-fit: cover; display: block; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.home-shelf-book img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.15); } /* 다른 화면 책 표지처럼 모서리를 둥글게 */
 .home-badge {
   position: absolute; top: -22px; right: -22px; width: 58px; height: 70px; /* 완독 뱃지(wandok.png): 가로:세로 = 470:565 */
   background: #f4c84a; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
@@ -82,7 +82,7 @@ a.home-shelf-book { display: block; cursor: pointer; }
 .home-recommend p { font-size: 13px; margin: 6px 0 12px; }
 .home-recommend-books { flex: 1; min-height: 0; display: flex; justify-content: space-between; gap: 12px; }
 .home-recommend-books button { flex: none; height: 100%; max-width: 16%; padding: 0; border: 0; background: none; cursor: pointer; display: flex; }
-.home-recommend-books img { height: 100%; width: auto; max-width: 100%; object-fit: contain; border: 1px solid #eee; } /* 표지 원래 비율 유지, 칸 사이는 균등 간격 */
+.home-recommend-books img { height: 100%; width: auto; max-width: 100%; object-fit: contain; border: 1px solid #eee; border-radius: 6px; } /* 표지 원래 비율 유지, 칸 사이는 균등 간격 */
 /* 불러오는 동안의 표지 자리 (표지 비율 154:228). 그림이 오기 전에는 폭을 몰라서 표지 비율로 잡는다 */
 .home-recommend-skel { flex: none; height: 100%; aspect-ratio: 154 / 228; max-width: 16%; }
 .home-recommend-books img.skel { aspect-ratio: 154 / 228; }

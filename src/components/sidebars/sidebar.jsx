@@ -13,7 +13,7 @@ const MENUS = [
   { label: "마이페이지", to: PATHS.mypage, icon: mypageIcon },
   { label: "홈", to: PATHS.main, icon: homeIcon },
   { label: "주간 경쟁", to: PATHS.rank, icon: rankIcon },
-  { label: "책 검색", to: PATHS.search, icon: searchIcon },
+  { label: "책 검색", to: PATHS.search, icon: searchIcon, className: "icon-search" },
   { label: "서고", to: PATHS.library, icon: libraryIcon },
 ];
 
@@ -30,7 +30,7 @@ const Sidebar = () => {
       <nav className="sidebar-menu">
         {MENUS.map((m) => (
           <NavLink key={m.to} to={m.to} className={linkClass}>
-            <img src={m.icon} alt="" />
+            <img src={m.icon} alt="" className={m.className} />
             <span>{m.label}</span>
           </NavLink>
         ))}
