@@ -18,11 +18,19 @@ const levelOf = (minutes) => {
 const colorOf = (level) =>
   level === 0 ? "#fdf1f1" : `hsl(345 52% ${Math.max(40, 90 - (level - 1) * 5.5)}%)`;
 
+// 읽은 시간 글자: 45분 / 1시간 / 1시간 15분
+const durationText = (minutes) => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m}분`;
+  return m ? `${h}시간 ${m}분` : `${h}시간`;
+};
+
 const toKey = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 const ReadingCalendar = ({ year, log }) => {
-  const { cells, months } = useMemo(() => {
+  const cells = useMemo(() => {
     const jan1 = new Date(year, 0, 1);
     const start = new Date(year, 0, 1 - ((jan1.getDay() + 6) % 7)); // 1월 1일이 든 주의 월요일
     const list = [];
@@ -32,22 +40,11 @@ const ReadingCalendar = ({ year, log }) => {
         list.push(date.getFullYear() === year ? date : null); // 올해가 아닌 칸은 비워 둔다
       }
     }
-    const monthLabels = Array.from({ length: 12 }, (_, m) => ({
-      label: `${m + 1}월`,
-      column: Math.floor((new Date(year, m, 1).getTime() - start.getTime()) / DAY_MS / 7) + 1,
-    }));
-    return { cells: list, months: monthLabels };
+    return list;
   }, [year]);
 
   return (
     <div className="lib-cal">
-      <div className="lib-cal-months">
-        {months.map((m) => (
-          <span key={m.label} style={{ gridColumn: `${m.column} / span 4` }}>
-            {m.label}
-          </span>
-        ))}
-      </div>
       <div className="lib-cal-body">
         <div className="lib-cal-days" aria-hidden="true">
           {WEEKDAYS.map((d) => (
@@ -63,7 +60,8 @@ const ReadingCalendar = ({ year, log }) => {
                 key={i}
                 className="lib-cal-cell"
                 style={{ background: colorOf(levelOf(minutes)) }}
-                title={`${date.getMonth() + 1}월 ${date.getDate()}일 · ${minutes}분`}
+                // 읽은 날만 마우스를 올리면 말풍선으로 날짜와 읽은 시간을 보여준다
+                data-tip={minutes > 0 ? `${date.getMonth() + 1}월 ${date.getDate()}일 · ${durationText(minutes)}` : undefined}
               />
             );
           })}

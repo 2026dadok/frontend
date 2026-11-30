@@ -7,6 +7,7 @@ import "./LoginForm.css";
 const LoginForm = ({ onGoToSignup, onFindAccount, onLoginSuccess }) => {
   const [name, setName] = useState(""); //id
   const [passwd, setPasswd] = useState("");
+  const [busy, setBusy] = useState(false); // 로그인 요청 중 (엔터를 여러 번 눌러도 한 번만 보낸다)
   // 로그인이 만료돼서 넘어왔으면(api/client.js 가 ?expired=1 을 붙인다) 안내를 띄운다
   const expired = new URLSearchParams(window.location.search).get("expired") === "1";
 
@@ -27,8 +28,9 @@ const LoginForm = ({ onGoToSignup, onFindAccount, onLoginSuccess }) => {
   };
 
   const handleLogin = async () => {
-    if (!validate()) return;
+    if (busy || !validate()) return;
 
+    setBusy(true);
     try {
       const id = name.trim(); // 앞뒤 공백은 빼고 보낸다 (저장하는 아이디와 같게)
       const { ok, status, data } = await login(id, passwd);
@@ -42,16 +44,20 @@ const LoginForm = ({ onGoToSignup, onFindAccount, onLoginSuccess }) => {
     } catch (err) {
       console.error(err);
       alert("아이디 또는 비밀번호가 올바르지 않습니다.");
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleEnter = (e) => {
-    if (e.key === "Enter") handleLogin();
+  // 아이디·비밀번호 어느 칸에서든 엔터를 누르면 로그인한다 (폼 제출)
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    handleLogin();
   };
 
   return (
     <AuthLayout>
-      <div className="login-form">
+      <form className="login-form" onSubmit={handleSubmit}>
         <h1>로그인하기</h1>
         {expired && <p className="login-expired">로그인이 만료됐어요. 다시 로그인해주세요.</p>}
 
@@ -61,7 +67,6 @@ const LoginForm = ({ onGoToSignup, onFindAccount, onLoginSuccess }) => {
           type="password"
           value={passwd}
           onChange={setPasswd}
-          onKeyDown={handleEnter}
         />
 
         <div className="login-footer">
@@ -73,10 +78,10 @@ const LoginForm = ({ onGoToSignup, onFindAccount, onLoginSuccess }) => {
           </button>
         </div>
 
-        <button type="button" className="login-submit" onClick={handleLogin}>
+        <button type="submit" className="login-submit" disabled={busy}>
           로그인
         </button>
-      </div>
+      </form>
     </AuthLayout>
   );
 };

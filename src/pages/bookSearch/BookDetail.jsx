@@ -15,8 +15,12 @@ const INTRO_FOLD_LENGTH = 160;
 
 // 3·4번 화면: 책 상세. 왼쪽은 고정, 오른쪽 카드만 스크롤된다.
 // 책이 바뀌면 부모에서 key={book.id} 로 새로 그린다.
-// inMine / inShared: 이미 나의 서재·공동서재에 있는 책이면 그 추가 버튼을 숨긴다
-const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, inMine, inShared, onOpenOther, showToast }) => {
+// myBook: 나의 서재에 담긴 같은 책 (없으면 null). 있으면 [나의 서재 추가] 대신 읽은 만큼(%)을 보여준다 (피그마 '나의 서재에 추가된 책')
+// inShared: 이미 공동서재에 있는 책이면 [공동 서재 추가] 버튼을 숨긴다
+const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared, onOpenOther, showToast }) => {
+  const inMine = Boolean(myBook);
+  const total = Number(myBook?.totalPage) || 0;
+  const readPercent = myBook?.completed ? 100 : total ? Math.min(100, Math.round(((Number(myBook.readPage) || 0) / total) * 100)) : 0;
   const me = getMe();
   const [reviews, setReviews] = useState(() => getReviews(book.id));
   const mine = reviews.find((r) => r.userKey === me.key);
@@ -129,6 +133,14 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, inMine, inShared,
         <div className="bs-cover-card">
           <SkelImg src={book.cover} alt={book.title} />
         </div>
+        {inMine && (
+          <div className="bs-read-progress" aria-label={`읽은 만큼 ${readPercent}%`}>
+            <span className="track">
+              <span style={{ width: `${readPercent}%` }} />
+            </span>
+            <strong>{readPercent}%</strong>
+          </div>
+        )}
         <button type="button" className="bs-pill-btn big" onClick={() => onReadNow(book)}>
           바로 읽기
         </button>

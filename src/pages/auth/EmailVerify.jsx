@@ -43,6 +43,16 @@ const EmailVerify = ({ onNext, onFindAccount }) => {
     }
   };
 
+  // 엔터: 이메일 칸이면 인증번호 받기, 인증번호 칸이면 계정 생성 (한글 입력 중인 엔터는 무시)
+  const onEnter = (action) => (e) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    action();
+  };
+  const sendOnEnter = () => {
+    if (!sending && resendCooldown <= 0) handleStartVerify();
+  };
+
   return (
     <AuthLayout>
       <div className="email-verify">
@@ -64,6 +74,7 @@ const EmailVerify = ({ onNext, onFindAccount }) => {
           type="email"
           value={email}
           onChange={setEmail}
+          onKeyDown={onEnter(sendOnEnter)}
         />
 
         <div className="ev-code-row">
@@ -71,6 +82,7 @@ const EmailVerify = ({ onNext, onFindAccount }) => {
             placeholder="인증번호 6자리 입력"
             value={code}
             onChange={setCode}
+            onKeyDown={onEnter(handleCreateAccount)}
           />
           {codeSent && <span className="ev-timer">{timeText}</span>}
         </div>

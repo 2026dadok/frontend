@@ -16,7 +16,9 @@ import "./AiReview.css";
 
 const DONE_MS = 1600; // "감상문을 모두 작성했어요!" 를 보여주는 시간
 
-// AI 감상문 ("독다지와 함께"): 타이머에서 책을 덮고 '독다지와 함께'를 고르면 온다. (state.book = 서재 책)
+// AI 감상문 ("독다지와 함께"): 타이머에서 책을 덮고 '독다지와 함께'를 고르면 온다. (state.book = 나의 서재 또는 공동서재 책)
+// 공동서재 책: 만든 감상문은 공동서재 감상문으로 저장된다. 하루 한 번이라 오늘 이미 썼으면 대화를 시작하지 않고,
+//   지우는 API 가 없어서 [다시 만들기]는 없다.
 //   chat    독다지가 묻고 내가 답한다 (POST /api/v1/reviews/interview)
 //   writing "나눈 이야기를 바탕으로 감상문 작성 중..." (POST /api/v1/reviews/generate, 서버가 만들고 바로 저장)
 //   done    "감상문을 모두 작성했어요!"
@@ -27,6 +29,7 @@ const AiReview = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const book = location.state?.book ?? null;
+  const joint = Number.isInteger(book?.jointId);
   const [toast, showToast] = useToast();
   // 홈에서 이어 하러 왔으면 남겨 둔 채팅을 불러온다 (처음 한 번만 읽는다)
   const [saved] = useState(() => (location.state?.resume && book ? aiDraftFor(book) : null));
@@ -39,6 +42,9 @@ const AiReview = () => {
   const [error, setError] = useState("");
   const [input, setInput] = useState("");
   const [review, setReview] = useState(null); // { id, content, date }
+  // 공동서재 책: 오늘 감상문을 이미 썼는지 (null = 확인 중). 나의 서재 책은 확인할 필요가 없다
+  const [todayDone, setTodayDone] = useState(joint ? null : false);
+  const started = useRef(false);
   const listRef = useRef(null);
   // 감상문을 만들 수 있게 돼도 독다지가 더 물으면 계속 답할 수 있다. 메시지가 20개에 거의 차면 그때만 입력을 막는다
   const full = messages.length >= MAX_MESSAGES - 1;
@@ -47,11 +53,16 @@ const AiReview = () => {
   useEffect(() => {
     if (!book) return undefined;
     let alive = true;
-    syncCommentaries(book, "me").then((list) => alive && setDay(countDays(book, list)));
+    syncCommentaries(book, "me").then((list) => {
+      if (!alive) return;
+      const today = countDays(book, list);
+      setDay(today);
+      if (joint) setTodayDone(list.some((e) => e.day === today));
+    });
     return () => {
       alive = false;
     };
-  }, [book]);
+  }, [book, joint]);
 
   // history: 지금까지 나눈 말 (내가 방금 쓴 말 포함). 실패해도 내가 쓴 말은 화면에 남긴다
   const ask = async (history) => {
@@ -71,17 +82,19 @@ const AiReview = () => {
   };
 
   // 첫 질문. 이어 하는 중이면 묻지 않는다 (마지막 말이 내 답이면 그 답에 대한 질문만 다시 받는다)
+  // 공동서재 책은 오늘 감상문을 아직 안 쓴 걸 확인한 뒤에 시작한다
   useEffect(() => {
-    if (!book) return;
+    if (!book || todayDone !== false || started.current) return;
+    started.current = true;
     if (!saved) Promise.resolve().then(() => ask([]));
     else if (saved.messages.at(-1)?.role === "user") Promise.resolve().then(() => ask(saved.messages));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [todayDone]);
 
   // 채팅 중에 나가도 이어 할 수 있게 나눈 말을 남긴다 (감상문을 만들면 지운다)
   useEffect(() => {
-    if (book && step === "chat") saveAiDraft(book, day, messages, ready);
-  }, [book, step, day, messages, ready]);
+    if (book && step === "chat" && !todayDone) saveAiDraft(book, day, messages, ready);
+  }, [book, step, day, messages, ready, todayDone]);
 
   // 새 말이 오면 맨 아래로
   useEffect(() => {
@@ -132,7 +145,21 @@ const AiReview = () => {
       <XpTotal />
       <div className="bs-stage" style={{ "--s": scale }}>
         <div className="bs-canvas">
-          {step === "chat" && (
+          {step === "chat" && todayDone && (
+            <section className="ai-chat ai-today-done" aria-label="오늘 감상문">
+              <header>
+                <h1>{heading}</h1>
+              </header>
+              <div className="ai-today-done-body">
+                <p>오늘의 감상문은 이미 작성했어요.</p>
+                <p className="sub">공동서재 감상문은 하루에 한 번만 쓸 수 있어요. 내일 또 이야기해요!</p>
+                <button type="button" className="primary" onClick={goReviews}>
+                  감상문 보러 가기
+                </button>
+              </div>
+            </section>
+          )}
+          {step === "chat" && !todayDone && (
             <section className="ai-chat" aria-label="독다지와 감상문 이야기">
               <header>
                 <h1>{heading}</h1>
@@ -186,7 +213,7 @@ const AiReview = () => {
             </section>
           )}
           {/* 감상문을 만들 만큼 이야기했으면 카드 밖 오른쪽 아래에 [완료] (피그마 'AI 감상문'). 누르면 감상문을 만든다 */}
-          {step === "chat" && ready && (
+          {step === "chat" && !todayDone && ready && (
             <button type="button" className="ai-make" onClick={make}>
               완료
             </button>
@@ -220,9 +247,11 @@ const AiReview = () => {
                 <footer>
                   <time>{formatDate(review.date)}</time>
                   <div>
-                    <button type="button" onClick={make}>
-                      다시 만들기
-                    </button>
+                    {!joint && (
+                      <button type="button" onClick={make}>
+                        다시 만들기
+                      </button>
+                    )}
                     <button type="button" className="primary" onClick={goReviews}>
                       저장하기
                     </button>

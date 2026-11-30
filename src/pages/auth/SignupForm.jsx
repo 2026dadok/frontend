@@ -49,13 +49,15 @@ const SignupForm = ({ onNext, onFindAccount, onBack }) => {
     onNext({ nickname: nickname.trim(), loginId: loginId.trim(), password });
   };
 
-  const handleEnter = (e) => {
-    if (e.key === "Enter" && !e.nativeEvent.isComposing) handleNext();
+  // 어느 칸에서든 엔터를 누르면 [넘어가기] (폼 제출)
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    handleNext();
   };
 
   return (
     <AuthLayout onBack={onBack}>
-      <div className="signup-form">
+      <form className="signup-form" onSubmit={handleSubmit}>
         <h1>회원 가입하기</h1>
 
         <LineInput placeholder="나의 이름" value={nickname} onChange={setNickname} />
@@ -73,18 +75,17 @@ const SignupForm = ({ onNext, onFindAccount, onBack }) => {
           maxLength={PASSWORD_MAX}
           value={passwordConfirm}
           onChange={setPasswordConfirm}
-          onKeyDown={handleEnter}
         />
 
         <div className="signup-footer">
-          <button type="button" className="skip-link" onClick={handleNext} disabled={checking} aria-busy={checking}>
+          <button type="submit" className="skip-link" disabled={checking} aria-busy={checking}>
             {checking ? "확인 중…" : "넘어가기"}
           </button>
           <button type="button" className="find-account" onClick={onFindAccount}>
             🔒 아이디 찾기 / 비밀번호 재설정
           </button>
         </div>
-      </div>
+      </form>
     </AuthLayout>
   );
 };

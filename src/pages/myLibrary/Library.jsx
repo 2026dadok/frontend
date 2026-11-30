@@ -8,6 +8,7 @@ import useToast from "../../hooks/useToast";
 import { SearchBar, Toast, XpTotal } from "../bookSearch/parts";
 import { getMyLibrary, getSharedLibrary, removeFromMyLibrary, syncMyLibrary, syncSharedLibrary } from "../bookSearch/bookStore";
 import ReadingCalendar from "./ReadingCalendar";
+import calArrowImg from "../../images/cal-arrow.svg";
 import { fetchReadingLog } from "./libraryApi";
 import moleImg from "../../images/dokddage.png";
 import statusIcon from "../../images/icon-rank.png";
@@ -21,7 +22,6 @@ const SHELF_RIGHT = 112;
 const SHELF_SIDE_SPACE = 16 + 41 + 36 + 41 + 22; // 서재 카드 안 양쪽의 화살표·여백
 const BOOK_W = 169;
 const BOOK_GAP = 37;
-const MAX_MOLE_RATIO = 1.5;
 const ALL = "전체";
 
 const ICONS = {
@@ -67,7 +67,6 @@ const Library = () => {
   const canvasW = Math.max(DESIGN_CANVAS_W, (useWindowWidth() - getSidebarWidth()) / scale);
   const booksAreaW = canvasW - SHELF_LEFT - SHELF_RIGHT - SHELF_SIDE_SPACE;
   const slotsPerPage = Math.max(1, Math.floor((booksAreaW + BOOK_GAP) / (BOOK_W + BOOK_GAP)));
-  const moleRatio = Math.min(MAX_MOLE_RATIO, canvasW / DESIGN_CANVAS_W);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "shared" ? "shared" : "my";
@@ -86,6 +85,10 @@ const Library = () => {
   const [toast, showToast] = useToast();
   const rootRef = useRef(null);
   const [log, setLog] = useState({});
+  const thisYear = new Date().getFullYear();
+  const [calYear, setCalYear] = useState(thisYear); // 달력에 보여주는 해
+  // 기록이 있는 가장 이른 해까지만 지난해로 넘어갈 수 있다 (기록이 없으면 올해만)
+  const firstLogYear = Math.min(thisYear, ...Object.keys(log).map((d) => Number(d.slice(0, 4))).filter(Number.isFinite));
 
   // 서버의 서재·공동서재 목록과 달력 기록을 받아 온다 (받기 전에는 브라우저 사본으로 그린다)
   useEffect(() => {
@@ -183,7 +186,7 @@ const Library = () => {
       <XpTotal />
 
       <div className="bs-stage" style={{ "--s": scale }}>
-        <div className="bs-canvas" style={{ width: canvasW, "--mole": moleRatio }}>
+        <div className="bs-canvas" style={{ width: canvasW }}>
           <SearchBar value={query} onChange={setQuery} onSubmit={goSearch} />
 
           <section className="lib-card lib-shelf">
@@ -221,7 +224,8 @@ const Library = () => {
               </div>
             </div>
 
-            <div className="lib-row">
+            {/* 책이 한 쪽에 다 들어가면 화살표가 필요 없어서 그 자리를 없앤다 (single: 왼쪽 여백을 책 사이 간격과 같게) */}
+            <div className={`lib-row ${lastPage === 0 ? "single" : ""}`}>
               <Arrow direction="prev" hidden={currentPage === 0} onClick={() => { setPage(currentPage - 1); setMenuId(null); }} />
               <div className="lib-books">
                 {pageItems.map((book, i) =>
@@ -270,7 +274,19 @@ const Library = () => {
           </section>
 
           <section className="lib-card lib-cal-card" aria-label="독서 달력">
-            <ReadingCalendar year={new Date().getFullYear()} log={log} />
+            {/* 몇 년 달력인지 (피그마: 달력 왼쪽 위 "‹ 2026"). ‹ 는 지난해, 지난해를 보고 있으면 › 로 올해 쪽으로 돌아온다 */}
+            <div className="lib-cal-year">
+              <button type="button" className="prev" aria-label="지난해 달력" disabled={calYear <= firstLogYear} onClick={() => setCalYear((y) => y - 1)}>
+                <img src={calArrowImg} alt="" />
+              </button>
+              <strong>{calYear}</strong>
+              {calYear < thisYear && (
+                <button type="button" aria-label="다음 해 달력" onClick={() => setCalYear((y) => y + 1)}>
+                  <img src={calArrowImg} alt="" />
+                </button>
+              )}
+            </div>
+            <ReadingCalendar year={calYear} log={log} />
           </section>
 
           <img className="lib-mole" src={moleImg} alt="" />

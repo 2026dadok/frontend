@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { PATHS } from "../../routes";
 import useFitScale from "../../hooks/useFitScale";
 import { Skeleton } from "../../components/Skeleton";
 import { Toast } from "../bookSearch/parts";
 import { applyTitle, fetchMyPage, formatHours } from "./myPageApi";
+import { logout, withdraw } from "../../api/auth";
 import { Banner, Icon, ProfileImage } from "./parts";
 import useProfileImages from "./useProfileImages";
 import "../bookSearch/BookSearch.css"; // .bs 버튼·알림 스타일을 같이 쓴다
@@ -89,10 +90,28 @@ const MyPageSkeleton = ({ profile }) => (
 
 // 마이페이지: 배경·프로필, 통계, 업적
 // 배경·프로필 사진은 여기서 바꾸지 않는다. [회원정보 수정] 화면(EditInfo)의 연필로 바꾼다
+const ACH_PREVIEW = 4; // 접혀 있을 때 보여주는 업적 수 (피그마: 4개 + [더보기+])
+
 const MyPage = () => {
   const scale = useFitScale({ fitHeight: false });
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
+  const [achOpen, setAchOpen] = useState(false); // 업적 [더보기+] 를 눌러 모두 펼쳤는지
   const { images, setImages, toast, showToast } = useProfileImages();
+
+  // 로그아웃 · 회원탈퇴 (피그마: 마이페이지 맨 아래 오른쪽 버튼 두 개)
+  const signOut = async () => {
+    await logout();
+    navigate(PATHS.guest, { replace: true });
+  };
+  const leave = async () => {
+    if (!window.confirm("정말 탈퇴할까요?\n탈퇴하면 이 계정으로 다시 로그인할 수 없어요.")) return;
+    if (!(await withdraw())) {
+      showToast("탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    navigate(PATHS.guest, { replace: true });
+  };
 
   useEffect(() => {
     let alive = true;
@@ -119,6 +138,11 @@ const MyPage = () => {
     });
     showToast(`'${item.title}' 업적을 사용해요.`);
   };
+
+  // 업적: 접혀 있으면 앞의 4개만 (달성한 것 먼저, 그다음 아직 못 한 것)
+  const achTotal = (data?.achieved.length ?? 0) + (data?.locked.length ?? 0);
+  const shownAchieved = data ? (achOpen ? data.achieved : data.achieved.slice(0, ACH_PREVIEW)) : [];
+  const shownLocked = data ? (achOpen ? data.locked : data.locked.slice(0, Math.max(0, ACH_PREVIEW - shownAchieved.length))) : [];
 
   return (
     <div className="bs mp">
@@ -158,22 +182,36 @@ const MyPage = () => {
             </section>
 
             <section className="mp-section">
-              <h2>업적</h2>
+              <div className="mp-ach-head">
+                <h2>업적</h2>
+                {achTotal > ACH_PREVIEW && (
+                  <button type="button" className="mp-ach-more" aria-expanded={achOpen} onClick={() => setAchOpen((v) => !v)}>
+                    {achOpen ? "접기 −" : "더보기+"}
+                  </button>
+                )}
+              </div>
               <div className="mp-achs">
-                {data.achieved.map((item) => (
+                {shownAchieved.map((item) => (
                   <Achievement key={item.id} item={item} onUse={chooseTitle} />
                 ))}
               </div>
-              {data.achieved.length > 0 && data.locked.length > 0 && <hr className="mp-ach-divider" />}
+              {shownAchieved.length > 0 && shownLocked.length > 0 && <hr className="mp-ach-divider" />}
               {data.achieved.length === 0 && data.locked.length === 0 && (
                 <p className="mp-ach-empty">{data.needLogin ? "로그인하면 업적을 볼 수 있어요." : data.failed ? "업적을 불러오지 못했어요." : "아직 업적이 없어요."}</p>
               )}
               <div className="mp-achs">
-                {data.locked.map((item) => (
+                {shownLocked.map((item) => (
                   <Achievement key={item.id} item={item} />
                 ))}
               </div>
             </section>
+
+            {!data.needLogin && (
+              <div className="mp-account">
+                <button type="button" onClick={leave}>회원탈퇴</button>
+                <button type="button" onClick={signOut}>로그아웃</button>
+              </div>
+            )}
           </div>
         )}
       </div>

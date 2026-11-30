@@ -100,4 +100,11 @@
 .ai-result-card footer button.primary:hover { background: #b8f0d0; }
 .ai-bubble.small { position: absolute; left: 943px; top: 285px; width: 421px; min-width: 0; padding: 36px 20px; border-radius: 50px; }
 .ai-bubble.small .ai-bubble-main { font-size: 26px; }
-.ai-result-mole { position: absolute; left: 1040px; top: 463px; width: 227px; }
+.ai-result-mole { position: absolute; left: 1040px; top: 463px; width: 222px; }
+
+/* 공동서재 책: 오늘 감상문을 이미 썼을 때 대화 대신 보이는 안내 */
+.ai-today-done-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.ai-today-done-body p { font-size: 22px; font-weight: 600; color: #555; }
+.ai-today-done-body p.sub { font-size: 16px; font-weight: 400; color: #999; }
+.ai-today-done-body button { margin-top: 18px; height: 44px; padding: 0 26px; border: 0; border-radius: 22px; background: #fda898; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ai-today-done-body button:hover { background: #fb9684; }

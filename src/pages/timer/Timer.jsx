@@ -211,8 +211,9 @@ const Timer = () => {
     const lastPage = findInMyLibrary(target)?.readPage ?? target.readPage ?? 0;
     recordReadPages(target, lastPage, readPage);
     updateShelfBook(target.id, { readPage });
-    // AI 감상문은 나의 서재 책만 만들 수 있다 (백엔드가 내 서재 칸 번호 lib_book_id 를 받는다). 공동서재 책은 바로 쓰기 창으로
-    if (Number.isInteger(target.jointId) || !Number.isInteger(target.libBookId)) {
+    // AI 감상문: 나의 서재 책은 내 서재 칸 번호(lib_book_id)가 있어야 하고, 공동서재 책은 공동서재 번호로 만든다.
+    // 둘 다 없으면 바로 쓰기 창으로
+    if (!Number.isInteger(target.jointId) && !Number.isInteger(target.libBookId)) {
       navigate(`${PATHS.review}?write=1`, { state: { book: target } });
       return;
     }

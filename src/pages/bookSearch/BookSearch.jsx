@@ -186,7 +186,7 @@ const BookSearch = () => {
               onReadNow={readNow}
               onAddMine={addMine}
               onAddShared={openInvite}
-              inMine={inMine(book)}
+              myBook={findInMyLibrary(book)}
               inShared={inShared(book)}
               onOpenOther={openBook}
               showToast={showToast}

@@ -33,6 +33,8 @@ export const DateSelect = ({ label, options, value, onChange }) => {
               onClick={() => {
                 onChange(o);
                 setOpen(false);
+                // 고른 뒤에는 칸에서 초점을 빼서, 엔터를 누르면 칸이 다시 열리지 않고 [다음]으로 넘어가게 한다
+                wrapRef.current?.querySelector(".date-select")?.blur();
               }}
             >
               {o}

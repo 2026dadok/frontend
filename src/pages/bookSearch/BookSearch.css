@@ -189,6 +189,14 @@
   box-shadow: 0 2px 10px rgba(240, 190, 180, 0.12);
 }
 .bs-cover-card img { width: 270px; height: 400px; object-fit: cover; border-radius: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16); }
+/* 나의 서재에 담긴 책: 표지 아래 읽은 만큼 막대 + % (피그마 '나의 서재에 추가된 책') */
+.bs-read-progress { margin: 25px 0 3px -7px; display: flex; align-items: center; gap: 15px; }
+.bs-read-progress .track {
+  flex: none; width: 282px; height: 20px; overflow: hidden; box-sizing: border-box;
+  background: #f3f3f3; border: 1px solid #ffdede; border-radius: 100px;
+}
+.bs-read-progress .track span { display: block; height: 100%; background: #75e8b4; border-radius: 100px; transition: width .3s; }
+.bs-read-progress strong { font-size: 20px; font-weight: 600; letter-spacing: 0.6px; color: #686868; white-space: nowrap; }
 
 .bs-detail-right {
   position: absolute; left: 471px; top: 148px; bottom: 18px; width: 819px;

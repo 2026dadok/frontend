@@ -90,6 +90,18 @@ button.mp-ach:hover { border-color: #fbd9ce; }
 .mp-badge { padding: 2px 8px; border-radius: 10px; background: #fde0cf; color: #b26b4b; font-size: 11px; font-weight: 500; }
 .mp-badge.used { background: #b8f0d0; color: #2f7a52; }
 .mp-ach-divider { margin: 18px 0 18px -17px; border: 0; border-top: 1px solid #eadcd9; }
+/* 업적 제목 줄: 오른쪽에 [더보기+] (피그마: 회색 17px) */
+.mp-ach-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+.mp-ach-head h2 { margin-bottom: 0; }
+.mp .mp-ach-more { padding: 0; border: 0; background: none; font-family: inherit; font-size: 17px; font-weight: 600; color: #cdcdcd; cursor: pointer; }
+.mp .mp-ach-more:hover { color: #999; }
+/* 맨 아래: 줄 + 오른쪽에 [회원탈퇴] [로그아웃] (피그마: 101 x 36 알약, 빨간 글씨) */
+.mp-account { margin: 50px 0 0 -17px; padding-top: 25px; border-top: 1px solid #eadcd9; display: flex; justify-content: flex-end; gap: 13px; }
+.mp .mp-account button {
+  width: 101px; height: 36px; padding: 0; border: 0.5px solid #dfcfcf; border-radius: 80px; background: #fffbfa;
+  font-family: inherit; font-size: 16px; letter-spacing: 1.76px; color: #e76c6c; cursor: pointer;
+}
+.mp .mp-account button:hover { background: #fff1ee; }
 
 /* ───────── 회원정보 수정 ───────── */
 .mp-banner.short { height: 232px; }
@@ -136,11 +148,6 @@ button.mp-ach:hover { border-color: #fbd9ce; }
 .ei-password .ei-label { margin-top: 4px; }
 
 /* 저장하기: 화면 오른쪽 아래에 고정 */
-/* 계정 아래 로그아웃 · 회원탈퇴 (작은 글자 버튼) */
-.ei-account-actions { display: flex; justify-content: flex-end; gap: 18px; width: 657px; margin: 4px 0 0 38px; }
-.ei-account-actions button { padding: 4px 0; border: 0; background: none; font-size: 14px; color: #888; text-decoration: underline; text-underline-offset: 3px; }
-.ei-account-actions button:hover { color: #333; }
-.ei-account-actions .danger:hover { color: #e0644f; }
 
 .ei-save {
   position: fixed; right: 22px; bottom: 16px; z-index: 10; width: 114px; height: 42px;
