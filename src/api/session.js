@@ -78,6 +78,13 @@ export const fillUserFromToken = () => {
   saveSession();
 };
 
+// 내 이름(user_name)을 로그인 정보에 넣는다. 로그인 응답에는 이름이 없어서 내 정보 API 로 받은 뒤 부른다
+export const setSessionUserName = (name) => {
+  if (!session.token || !name || session.user?.name === name) return;
+  session = { ...session, user: { ...session.user, name } };
+  saveSession();
+};
+
 // 로그아웃·탈퇴 시: 로그인 정보와 메모리의 화면 데이터를 모두 지운다
 export const endSession = () => {
   session = {};

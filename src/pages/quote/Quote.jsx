@@ -27,7 +27,6 @@ const QuoteRow = ({ quote, menuOpen, onOpen, onToggleMenu, onFavorite, onEdit, o
     onClick={onOpen}
     onKeyDown={(e) => e.target === e.currentTarget && e.key === "Enter" && onOpen()}
   >
-    <div className="quote-row-band" />
     <p className="quote-row-text">
       <span>{quote.text.replace(/\n/g, " ")}</span>
     </p>

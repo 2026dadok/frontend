@@ -17,14 +17,13 @@ import tierByeongyeon from "../../images/tier-byeongyeon.webp";
 import "../bookSearch/BookSearch.css"; // 화면 틀(.bs, .bs-stage, .bs-canvas, .bs-xp)을 책 검색과 같이 쓴다
 import "./WeeklyRank.css";
 
-// 백엔드가 주는 티어 이름(Tier.displayName) → 이미지
 const TIER_IMAGES = {
   동: tierBronze,
   실버: tierSilver,
   금: tierGold,
   백금: tierPlatinum,
   금강: tierDiamond,
-  파이데이아: tierByeongyeon, // 가장 높은 티어 (이미지 파일 이름은 병연)
+  파이데이아: tierByeongyeon,
 };
 
 // 지난주 결과 알림을 띄운 주. 새 주(월요일 0시)에 처음 들어올 때 한 번만 띄운다.

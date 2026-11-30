@@ -3,7 +3,7 @@
     width: 1289px;
     height: 689px;
     border-radius: 20px;
-    padding: 45px 41px;   /* 상하 45px, 좌우 41px — 원하는 값으로 바로 조정 가능 */
+    padding: 45px 41px;
     box-sizing: border-box;
     position: relative;
 }
@@ -14,7 +14,7 @@
     height: 599px;
     border-radius: 20px 20px 20px 20px;
     position: relative;
-    overflow: hidden;    /* ← 추가: 모서리 곡선으로 자연스럽게 클리핑 */
+    overflow: hidden;
 }
 
 .date-select-wrap {
@@ -33,18 +33,18 @@
   background-color: #FFDDD8;
   border: none;
   border-radius: 12px;
-  padding: 10px 44px 10px 16px; /* 오른쪽 여백을 화살표만큼 확보 */
+  padding: 10px 44px 10px 16px;
   font-size: 30px;
   width: 172px;
   height: 77px;
   color: #333;
   cursor: pointer;
 
-  /* 화살표를 배경 이미지로 그려넣기 */
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'><path d='M0 0l5 6 5-6z' fill='black'/></svg>");
+  /* 화살표(▼)를 배경 이미지로 그려넣기 (appearance: none 으로 기본 화살표가 사라져서) */
+  background-image: url("../../../images/triangle.svg");
   background-repeat: no-repeat;
   background-position: right 14px center;
-  background-size: 22px 13px; /* 화살표 크기 (시안처럼 크게) */
+  background-size: 22px 22px; /* 그림이 정사각형(24x24) 안에 그려져 있어서 정사각형으로 준다. 보이는 삼각형은 약 22x17 */
 }
 
 .date-dropdown {

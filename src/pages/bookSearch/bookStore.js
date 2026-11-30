@@ -9,7 +9,7 @@
 // 필드 이름은 백엔드(test 브랜치) 응답 그대로다.
 
 import { isLoggedIn, notifyAchievements, requestServer } from "../../api/client";
-import { getSessionUser, memRead, memWrite } from "../../api/session";
+import { getSessionUser, memRead, memWrite, setSessionUserName } from "../../api/session";
 import { searchBooks } from "./bookSearchApi";
 
 const KEYS = {
@@ -36,6 +36,20 @@ export const getMe = () => {
   };
 };
 
+// 내 이름을 서버에서 받아 로그인 정보에 넣는다 (GET /users/edit_page 의 name). 이미 알면 묻지 않는다.
+// 로그인 응답에 이름이 없어서, 받기 전에는 getMe().displayName 이 아이디다. 받으면 이름을 돌려준다(실패하면 "")
+let myNameRequest = null;
+export const loadMyName = async () => {
+  if (!isLoggedIn()) return "";
+  if (getSessionUser().name) return getSessionUser().name;
+  myNameRequest ??= requestServer("GET", "/users/edit_page").finally(() => {
+    myNameRequest = null;
+  });
+  const { ok, data } = await myNameRequest;
+  if (ok && typeof data?.name === "string") setSessionUserName(data.name.trim());
+  return getSessionUser().name ?? "";
+};
+
 // ───────── 나의 서재 ─────────
 // 홈 화면이 그대로 쓰는 형태: { id, title, cover, completed } (+ 부가 정보)
 const toShelfBook = (book) => ({
@@ -59,16 +73,29 @@ const toInt = (v) => (v !== null && v !== "" && Number.isInteger(Number(v)) ? Nu
 // 응답이 배열이면 그대로, { key: [...] } 이면 그 배열
 const listOf = (data, key) => (Array.isArray(data) ? data : Array.isArray(data?.[key]) ? data[key] : []);
 
-// 표지가 없는 책은 제목으로 YES24 에서 찾아 표지·출판사·소개를 채운다 (한 번 찾으면 사본에 남는다)
+// 서버 서재 목록에는 장르·출판사·소개가 없어서(표지가 없을 때도 있다), 비어 있으면 제목으로 YES24 에서 찾아 채운다.
+// 장르가 비면 서고의 분류에서 모두 "기타"로 묶인다. 한 번 찾으면 사본에 남아서 다시 찾지 않는다.
+// 이미 있는 값(표지 등)은 바꾸지 않는다. 못 찾으면 장르를 "기타"로 두어 같은 책을 계속 찾지 않는다.
 const fillFromYes24 = async (book) => {
-  if (book.cover || !book.title) return book;
+  if ((book.cover && book.category) || !book.title) return book;
   try {
     const { books } = await searchBooks(book.title, 1);
-    const found = books.find((b) => !book.author || b.author?.includes(book.author)) ?? books[0];
-    if (!found) return book;
-    return { ...book, id: book.id ?? found.id, cover: found.cover, publisher: found.publisher, category: found.genre ?? "", intro: found.intro ?? "" };
+    // 작가를 알면 작가가 같은 책만, 모르면 제목이 같은 책만 같은 책으로 본다 (첫 결과를 그냥 쓰면 다른 책의 장르·표지가 붙는다)
+    const sameTitle = (b) => String(b.title ?? "").replace(/\s+/g, "") === String(book.title).replace(/\s+/g, "");
+    const found = book.author
+      ? books.find((b) => b.author?.includes(book.author) || book.author.includes(b.mainAuthor || "\u0000"))
+      : books.find(sameTitle);
+    if (!found) return { ...book, category: book.category || "기타" };
+    return {
+      ...book,
+      id: book.id ?? found.id,
+      cover: book.cover || found.cover,
+      publisher: book.publisher || found.publisher,
+      category: book.category || found.genre || "기타",
+      intro: book.intro || found.intro || "",
+    };
   } catch {
-    return book;
+    return book; // 검색 실패(일시적)는 다음 동기화 때 다시 찾는다
   }
 };
 

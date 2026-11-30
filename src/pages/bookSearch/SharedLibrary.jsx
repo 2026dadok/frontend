@@ -1,7 +1,8 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PATHS } from "../../routes";
 import useMyImage from "../../hooks/useMyImage";
-import { daysSince, getMe } from "./bookStore";
+import { daysSince, getMe, loadMyName } from "./bookStore";
 import { Avatar } from "./parts";
 
 const Progress = ({ label, percent, image }) => (
@@ -22,7 +23,17 @@ const Progress = ({ label, percent, image }) => (
 // 7번 화면: 함께 읽기가 시작된 공동서재
 // 진행률(myPercent, friendPercent)은 부모가 내려준다 (백엔드 my_percent, partner_percent).
 const SharedLibrary = ({ book, friend, myPercent = 0, friendPercent = 0 }) => {
-  const me = getMe();
+  // 내 이름: 로그인 응답에 없어서 처음에는 아이디일 수 있다. 서버에서 받으면 이름으로 바꾼다
+  const [me, setMe] = useState(getMe);
+  useEffect(() => {
+    let alive = true;
+    loadMyName().then((name) => {
+      if (alive && name) setMe(getMe());
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const myImage = useMyImage("profile"); // 마이페이지에서 바꾼 내 프로필 사진
   const navigate = useNavigate();
   // 이름을 모를 때(로그인 정보 없음) "나 (나)" 로 겹치지 않게

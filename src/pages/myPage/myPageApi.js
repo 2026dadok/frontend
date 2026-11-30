@@ -9,6 +9,7 @@
 
 import { apiFetch, authHeaders, isLoggedIn, requestServer } from "../../api/client";
 import { getSavedUser } from "../bookSearch/bookStore";
+import { setSessionUserName } from "../../api/session";
 import { passwordRuleError } from "../../api/auth";
 
 const toNumber = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -48,6 +49,7 @@ export const fetchMyPage = async () => {
   const data = loaded ?? {};
   const achievements = (Array.isArray(achData) ? achData : data.achievements ?? []).map(toAchievement);
   const user = getSavedUser(); // 서버가 없을 때 로그인할 때 저장해 둔 아이디라도 보여준다
+  if (typeof data.name === "string") setSessionUserName(data.name.trim()); // 다른 화면(공동서재 등)이 아이디 대신 이름을 쓰게
   return {
     needLogin,
     failed,
@@ -70,6 +72,7 @@ export const fetchEditPage = async () => {
   const needLogin = !isLoggedIn();
   const loaded = needLogin ? {} : await load("/users/edit_page");
   const data = loaded ?? {};
+  if (typeof data.name === "string") setSessionUserName(data.name.trim());
   return {
     needLogin,
     loadFailed: !needLogin && loaded == null, // 불러오지 못했으면 화면은 저장을 막는다
@@ -93,6 +96,7 @@ export const saveEditInfo = async ({ name, birthdate, goalTime, password, curren
     body.new_password = password;
   }
   const { ok, status, data } = await requestServer("PUT", "/users/edit_info", body);
+  if (ok) setSessionUserName(String(name ?? "").trim()); // 바꾼 이름을 공동서재 등에도 바로 쓴다
   return { ok, message: status === 400 && typeof data?.message === "string" ? data.message : "" };
 };
 
