@@ -212,13 +212,6 @@ const AiReview = () => {
               </form>
             </section>
           )}
-          {/* 감상문을 만들 만큼 이야기했으면 카드 밖 오른쪽 아래에 [완료] (피그마 'AI 감상문'). 누르면 감상문을 만든다 */}
-          {step === "chat" && !todayDone && ready && (
-            <button type="button" className="ai-make" onClick={make}>
-              완료
-            </button>
-          )}
-
           {(step === "writing" || step === "done") && (
             <section className="ai-status">
               <div className="ai-bubble">
@@ -267,6 +260,13 @@ const AiReview = () => {
 
           <Toast message={toast} />
         </div>
+        {/* 감상문을 만들 만큼 이야기했으면 화면 오른쪽 끝, 대화 카드 아랫선에 맞춰 [완료] (피그마 'AI 감상문'). 누르면 감상문을 만든다.
+            화면이 넓어 판이 가운데로 가도 오른쪽 끝에 붙도록 판 밖(화면 틀)에 둔다 */}
+        {step === "chat" && !todayDone && ready && (
+          <button type="button" className="ai-make" onClick={make}>
+            완료
+          </button>
+        )}
       </div>
     </div>
   );
