@@ -15,7 +15,8 @@ const INTRO_FOLD_LENGTH = 160;
 
 // 3·4번 화면: 책 상세. 왼쪽은 고정, 오른쪽 카드만 스크롤된다.
 // 책이 바뀌면 부모에서 key={book.id} 로 새로 그린다.
-const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, onOpenOther, showToast }) => {
+// inMine / inShared: 이미 나의 서재·공동서재에 있는 책이면 그 추가 버튼을 숨긴다
+const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, inMine, inShared, onOpenOther, showToast }) => {
   const me = getMe();
   const [reviews, setReviews] = useState(() => getReviews(book.id));
   const mine = reviews.find((r) => r.userKey === me.key);
@@ -131,12 +132,16 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, onOpenOther, show
         <button type="button" className="bs-pill-btn big" onClick={() => onReadNow(book)}>
           바로 읽기
         </button>
-        <button type="button" className="bs-pill-btn big" onClick={() => onAddMine(book)}>
-          나의 서재 추가
-        </button>
-        <button type="button" className="bs-pill-btn big" onClick={() => onAddShared(book)}>
-          공동 서재 추가
-        </button>
+        {!inMine && (
+          <button type="button" className="bs-pill-btn big" onClick={() => onAddMine(book)}>
+            나의 서재 추가
+          </button>
+        )}
+        {!inShared && (
+          <button type="button" className="bs-pill-btn big" onClick={() => onAddShared(book)}>
+            공동 서재 추가
+          </button>
+        )}
       </div>
 
       <div className="bs-detail-right">

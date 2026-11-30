@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { PATHS } from "../../routes";
 import { isLoggedIn } from "../../api/client";
 import { fetchGenreBooks, searchBooks } from "./bookSearchApi";
-import { addToMyLibrary, findInMyLibrary, getMe, requestCoReading, syncMyLibrary, syncSharedLibrary } from "./bookStore";
+import { addToMyLibrary, findInMyLibrary, findInSharedLibrary, getMe, requestCoReading, syncMyLibrary, syncSharedLibrary } from "./bookStore";
 import usePagedBooks from "./usePagedBooks";
 import { SearchBar, Toast, XpTotal } from "./parts";
 import BookList from "./BookList";
@@ -49,9 +49,19 @@ const BookSearch = () => {
     setQuery(term);
   }
   // 나의 서재를 서버에서 받아 둔다 (이미 담은 책인지, 바로 읽기에 넘길 서버 책 번호를 알기 위해)
+  // 공동서재도 받아 둔다. 이미 담은 책은 [나의 서재 추가]·[공동 서재 추가] 버튼을 숨긴다
+  // (목록은 메모리 사본이라, 받아 오면 shelfVersion 을 올려 버튼을 다시 그린다)
+  const [, setShelfVersion] = useState(0);
+  const refreshShelves = useCallback(() => setShelfVersion((v) => v + 1), []);
   useEffect(() => {
-    syncMyLibrary();
-  }, []);
+    let alive = true;
+    Promise.all([syncMyLibrary(), syncSharedLibrary()]).then(() => alive && refreshShelves());
+    return () => {
+      alive = false;
+    };
+  }, [refreshShelves]);
+  const inMine = (b) => Boolean(findInMyLibrary(b));
+  const inShared = (b) => Boolean(findInSharedLibrary(b));
 
   const [starting, setStarting] = useState(false);
   const [toast, showToast] = useToast();
@@ -95,6 +105,7 @@ const BookSearch = () => {
 
   const addMine = async (b) => {
     const result = await addToMyLibrary(b);
+    if (result === "added" || result === "exists") refreshShelves(); // 담았으면 버튼을 숨긴다
     if (result === "added") showToast("나의 서재에 추가되었어요.");
     else if (result === "exists") showToast("이미 나의 서재에 있는 책이에요.");
     else if (result === "login") showToast("로그인이 필요해요.");
@@ -129,7 +140,7 @@ const BookSearch = () => {
       showToast(message);
       return;
     }
-    syncSharedLibrary();
+    syncSharedLibrary().then(refreshShelves); // 공동 서재 추가 버튼을 숨긴다
     showToast("공동 서재에 추가했어요.", START_TOAST_MS);
     go({ view: "detail" }, { replace: true }); // 초대 화면을 상세로 바꾼다 (뒤로 가기로 초대 화면에 다시 오지 않게)
   };
@@ -164,6 +175,8 @@ const BookSearch = () => {
               onOpen={openBook}
               onAddMine={addMine}
               onAddShared={openInvite}
+              inMine={inMine}
+              inShared={inShared}
             />
           )}
           {view === "detail" && book && (
@@ -173,6 +186,8 @@ const BookSearch = () => {
               onReadNow={readNow}
               onAddMine={addMine}
               onAddShared={openInvite}
+              inMine={inMine(book)}
+              inShared={inShared(book)}
               onOpenOther={openBook}
               showToast={showToast}
             />

@@ -4,7 +4,8 @@ import { SkelImg, Skeleton } from "../../components/Skeleton";
 const RESULT_SKELETONS = 3; // 검색하는 동안 보여줄 결과 카드 수
 
 // 2번 화면: 검색 결과. 한 쪽에 20권씩, 아래 쪽 번호로 넘긴다
-const SearchResults = ({ results, onOpen, onAddMine, onAddShared }) => {
+// inMine / inShared: 이미 나의 서재·공동서재에 있는 책이면 그 추가 버튼을 숨긴다
+const SearchResults = ({ results, onOpen, onAddMine, onAddShared, inMine, inShared }) => {
   const { books, total, page, totalPages, loading, error, goTo, retry } = results;
   const stop = (handler) => (e) => {
     e.stopPropagation(); // 카드 전체 클릭(상세 이동)과 겹치지 않게
@@ -57,12 +58,16 @@ const SearchResults = ({ results, onOpen, onAddMine, onAddShared }) => {
             <button type="button" className="bs-pill-btn" onClick={stop(() => onOpen(b))}>
               소개 보기
             </button>
-            <button type="button" className="bs-pill-btn" onClick={stop(() => onAddMine(b))}>
-              나의 서재 추가
-            </button>
-            <button type="button" className="bs-pill-btn" onClick={stop(() => onAddShared(b))}>
-              공동 서재 추가
-            </button>
+            {!inMine(b) && (
+              <button type="button" className="bs-pill-btn" onClick={stop(() => onAddMine(b))}>
+                나의 서재 추가
+              </button>
+            )}
+            {!inShared(b) && (
+              <button type="button" className="bs-pill-btn" onClick={stop(() => onAddShared(b))}>
+                공동 서재 추가
+              </button>
+            )}
           </div>
         </article>
       ))}

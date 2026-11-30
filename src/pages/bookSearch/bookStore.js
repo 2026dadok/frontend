@@ -142,16 +142,19 @@ export const syncMyLibrary = async () => {
 // 서재에 담은 직후에는 YES24 의 책 id 로 찾을 수 있지만, 새로고침하면 서버에서 다시 받아서 id 가 "server-번호"가 된다.
 // 그래서 id → 서버 책 번호 → 제목·저자 순서로 찾는다. (백엔드 서재 응답에는 ISBN 이 없다)
 const sameText = (a, b) => String(a ?? "").replace(/\s+/g, "").toLowerCase() === String(b ?? "").replace(/\s+/g, "").toLowerCase();
-export const findInMyLibrary = (book) => {
+// 작가 비교: 서버에 YES24 원래 글("무라카미 하루키 저/홍은주 역")로 저장된 책도 있어서, 한쪽이 다른 쪽을 포함하면 같은 작가로 본다
+const squash = (v) => String(v ?? "").replace(/\s+/g, "").toLowerCase();
+const sameAuthor = (a, b) => squash(a).includes(squash(b)) || squash(b).includes(squash(a));
+const findInList = (list, book) => {
   if (!book) return null;
-  const list = getMyLibrary();
   return (
     list.find((b) => b.id === book.id) ??
     (Number.isInteger(book.serverBookId) ? list.find((b) => b.serverBookId === book.serverBookId) : undefined) ??
-    (book.title ? list.find((b) => sameText(b.title, book.title) && (!b.author || !book.author || sameText(b.author, book.author))) : undefined) ??
+    (book.title ? list.find((b) => sameText(b.title, book.title) && (!b.author || !book.author || sameAuthor(b.author, book.author))) : undefined) ??
     null
   );
 };
+export const findInMyLibrary = (book) => findInList(getMyLibrary(), book);
 
 // 백엔드는 "이미 담은 책"(409) 말고도, DB 에 저장하다 실패한 경우(DataIntegrityViolation)도 409 로 준다.
 // 그때 메시지는 "이미 처리된 요청이거나 중복된 값입니다." 라서, 이 메시지면 "이미 있음"이 아니라 저장 실패로 본다.
@@ -228,6 +231,8 @@ export const removeFromMyLibrary = async (bookId) => {
 
 // ───────── 공동 서재 ─────────
 export const getSharedLibrary = () => (isLoggedIn() ? read(KEYS.sharedLibrary, []) : []); // 나의 서재와 같이 로그인해야 보인다
+// 공동서재에 이미 있는 책인지 (나의 서재와 같은 방법으로 찾는다. 공동서재 목록에는 작가가 없어서 주로 제목으로 찾는다)
+export const findInSharedLibrary = (book) => findInList(getSharedLibrary(), book);
 
 // 공동서재 한 개: { id(책), jointId, title, cover, friendId, friendName, myPercent, friendPercent, startedAt, ... }
 // 서버: { shared_reading_id, book_id, book_title, cover_url, total_page, started_at, my_percent, partner_percent, partner: { ID, name } }
