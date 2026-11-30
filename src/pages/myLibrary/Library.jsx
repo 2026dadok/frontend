@@ -19,15 +19,19 @@ import "./Library.css";
 const DESIGN_CANVAS_W = 1419;
 const SHELF_LEFT = 109;
 const SHELF_RIGHT = 112;
-const SHELF_SIDE_SPACE = 16 + 41 + 36 + 41 + 22; // 서재 카드 안 양쪽의 화살표·여백
+const ARROW_SPACE = 19 + 41; // 화살표 하나와 카드 가장자리 사이 여백 (양쪽 같게)
+const MIN_BOOK_PAD = 36; // 화살표와 첫 책 사이 최소 여백
+const SHELF_SIDE_SPACE = ARROW_SPACE * 2 + MIN_BOOK_PAD; // 서재 카드 안 양쪽의 화살표·여백
 const BOOK_W = 169;
 const BOOK_GAP = 37;
+const ADD_W = 183; // + 칸은 책보다 14px 넓다 (Library.css .lib-add)
 const ALL = "전체";
 
 const ICONS = {
   read: <path d="M4 5.5C6 4.5 9 4.5 12 6c3-1.5 6-1.5 8-.5V18c-2-1-5-1-8 .5-3-1.5-6-1.5-8-.5V5.5zM12 6v12.5" />,
   write: <path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19l-4 1zM14 7l3 3" />,
   trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5" />,
+  info: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5v.01" />,
 };
 const MenuIcon = ({ name }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -67,6 +71,9 @@ const Library = () => {
   const canvasW = Math.max(DESIGN_CANVAS_W, (useWindowWidth() - getSidebarWidth()) / scale);
   const booksAreaW = canvasW - SHELF_LEFT - SHELF_RIGHT - SHELF_SIDE_SPACE;
   const slotsPerPage = Math.max(1, Math.floor((booksAreaW + BOOK_GAP) / (BOOK_W + BOOK_GAP)));
+  // 책 줄의 왼쪽 여백: 책이 꽉 찼을 때 첫 책 왼쪽과 마지막 책 오른쪽 여백이 같아지게 남는 너비를 반씩 나눈다
+  const fullRowW = slotsPerPage * BOOK_W + (slotsPerPage - 1) * BOOK_GAP;
+  const shelfInnerW = canvasW - SHELF_LEFT - SHELF_RIGHT;
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "shared" ? "shared" : "my";
@@ -109,6 +116,8 @@ const Library = () => {
   const lastPage = Math.max(0, Math.ceil(items.length / slotsPerPage) - 1);
   const currentPage = Math.min(page, lastPage); // 창이 넓어져 한 화면에 더 들어가면 마지막 쪽을 넘지 않게
   const pageItems = items.slice(currentPage * slotsPerPage, (currentPage + 1) * slotsPerPage);
+  // 이 쪽이 꽉 찼고 + 칸이 들어 있으면 그만큼 줄이 넓다
+  const rowW = fullRowW + (pageItems.length === slotsPerPage && pageItems.includes(null) ? ADD_W - BOOK_W : 0);
 
   // 메뉴/드롭다운 밖을 누르거나 Esc 를 누르면 닫는다
   useEffect(() => {
@@ -163,6 +172,16 @@ const Library = () => {
   const openBook = (book) => setMenuId(menuId === menuKey(book) ? null : menuKey(book));
   const readNow = (book) => navigate(PATHS.timer, { state: { book } });
   const writeReview = (book) => navigate(`${PATHS.review}?write=1`, { state: { book } });
+  // 책 검색의 책 상세 화면으로. 서재 책에는 상세 화면이 쓰는 저자 줄(authorLine)·대표 저자(mainAuthor)가 없어서 저자로 채운다.
+  // 공동서재 책도 책 자체의 정보만 보여주면 되므로 공동서재 번호(jointId)는 빼고 넘긴다 (바로 읽기가 나의 서재 책으로 동작하게)
+  const openDetail = (book) => {
+    const info = { ...book };
+    delete info.jointId;
+    const mainAuthor = book.mainAuthor ?? String(book.author ?? "").split(/[,，]/)[0].trim();
+    navigate(`${PATHS.search}?view=detail`, {
+      state: { book: { ...info, authorLine: book.authorLine ?? book.author ?? "", mainAuthor, authorNames: book.authorNames ?? (mainAuthor ? [mainAuthor] : []) } },
+    });
+  };
   // 공동서재 현황(두 사람의 진행률·승리) 페이지
   const openStatus = (book) => navigate(PATHS.sharedLibrary, { state: { record: book } });
 
@@ -227,7 +246,11 @@ const Library = () => {
             {/* 책이 한 쪽에 다 들어가면 화살표가 필요 없어서 그 자리를 없앤다 (single: 왼쪽 여백을 책 사이 간격과 같게) */}
             <div className={`lib-row ${lastPage === 0 ? "single" : ""}`}>
               <Arrow direction="prev" hidden={currentPage === 0} onClick={() => { setPage(currentPage - 1); setMenuId(null); }} />
-              <div className="lib-books">
+              <div
+                className="lib-books"
+                // 화살표가 있으면 화살표 사이에서, 한 쪽짜리(화살표 없음)면 카드 전체에서 양쪽 여백을 같게
+                style={{ paddingLeft: (lastPage === 0 ? shelfInnerW - rowW : shelfInnerW - ARROW_SPACE * 2 - rowW) / 2 }}
+              >
                 {pageItems.map((book, i) =>
                   book ? (
                     <div key={menuKey(book)} className={`lib-book-wrap ${i >= 3 ? "flip" : ""}`}>
@@ -253,6 +276,9 @@ const Library = () => {
                           )}
                           <button type="button" role="menuitem" onClick={() => writeReview(book)}>
                             <MenuIcon name="write" /> 감상문 쓰기
+                          </button>
+                          <button type="button" role="menuitem" onClick={() => openDetail(book)}>
+                            <MenuIcon name="info" /> 책 정보 보기
                           </button>
                           {tab === "my" && (
                             <button type="button" role="menuitem" onClick={() => deleteBook(book)}>
