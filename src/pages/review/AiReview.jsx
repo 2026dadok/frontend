@@ -22,7 +22,7 @@ const DONE_MS = 1600; // "감상문을 모두 작성했어요!" 를 보여주는
 //   chat    독다지가 묻고 내가 답한다 (POST /api/v1/reviews/interview)
 //   writing "나눈 이야기를 바탕으로 감상문 작성 중..." (POST /api/v1/reviews/generate, 서버가 만들고 바로 저장)
 //   done    "감상문을 모두 작성했어요!"
-//   result  만든 감상문 확인 → 다시 만들기 / 저장하기(감상문 화면으로)
+//   result  만든 감상문 확인 → 다시 만들기(지금 감상문을 지우고 대화를 처음부터) / 저장하기(감상문 화면으로)
 // 채팅 중에 나가면 나눈 말을 남겨 두고(reviewExtras.saveAiDraft), 홈 말풍선의 [AI감상문 바로 가기]로 오면(state.resume) 이어서 한다.
 const AiReview = () => {
   const scale = useFitScale();
@@ -119,11 +119,30 @@ const AiReview = () => {
     }
     clearDraft(); // 감상문이 저장됐으니 홈의 이어 하기 말풍선은 없앤다
     attachReadPages(book, day); // 타이머로 읽은 쪽수를 이 일차의 감상문에 붙인다 (다시 만들기여도 같은 일차)
-    // 다시 만들기였으면 새 감상문이 저장된 뒤 이전 것을 지운다 (감상문이 두 개 남지 않게)
-    if (review?.id) deleteReview(review.id);
     setReview({ id: result.reviewId, content: result.content, date: new Date().toISOString() });
     setStep("done");
     setTimeout(() => setStep("result"), DONE_MS);
+  };
+
+  // 다시 만들기: 방금 만든 감상문을 지우고, 독다지와 처음부터 다시 이야기한다 (나의 서재 책만. 공동서재는 지우는 API 가 없다)
+  const [restarting, setRestarting] = useState(false);
+  const restart = async () => {
+    if (restarting) return;
+    if (!window.confirm("지금 감상문은 지워지고, 독다지와 처음부터 다시 이야기해요. 다시 만들까요?")) return;
+    if (review?.id) {
+      setRestarting(true);
+      const deleted = await deleteReview(review.id);
+      setRestarting(false);
+      if (!deleted) {
+        showToast("지금 감상문을 지우지 못했어요. 잠시 후 다시 시도해주세요.");
+        return;
+      }
+    }
+    setReview(null);
+    setReady(false);
+    setInput("");
+    setStep("chat");
+    ask([]); // 첫 질문부터 다시
   };
 
   // 저장은 만들 때 서버가 이미 했다 → 감상문 화면에서 확인
@@ -241,7 +260,7 @@ const AiReview = () => {
                   <time>{formatDate(review.date)}</time>
                   <div>
                     {!joint && (
-                      <button type="button" onClick={make}>
+                      <button type="button" onClick={restart} disabled={restarting}>
                         다시 만들기
                       </button>
                     )}
