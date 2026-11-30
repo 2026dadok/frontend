@@ -29,6 +29,7 @@
 }
 
 .sidebar-item {
+  position: relative;
   width: 72px;
   height: 83px;
   justify-content: center;
@@ -36,7 +37,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
   text-decoration: none;
   color: #333;
   font-size: 14px;
@@ -46,6 +46,39 @@
   width: 36px;
   height: 36px;
   object-fit: contain;
+  transition: transform 0.15s ease;
+}
+
+/* 평소에는 그림만 보이고, 마우스를 올리면(키보드로 고르면) 그림이 살짝 올라가며 밑에 이름이 나온다.
+   글자는 화면에서만 숨기고 남겨 둬서 화면 읽기 프로그램은 이름을 읽는다 */
+.sidebar-item span {
+  position: absolute;
+  bottom: 9px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 13px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  pointer-events: none;
+}
+
+.sidebar-item:hover img,
+.sidebar-item:focus-visible img {
+  transform: translateY(-9px);
+}
+
+.sidebar-item:hover span,
+.sidebar-item:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-item img,
+  .sidebar-item span { transition: none; }
 }
 
 .sidebar-item:hover {

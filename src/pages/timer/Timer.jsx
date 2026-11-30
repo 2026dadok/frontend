@@ -79,7 +79,10 @@ const NoteIcon = () => (
 const Timer = () => {
   const scale = useScreenScale();
   const navigate = useNavigate();
-  const book = useLocation().state?.book ?? null;
+  const passedBook = useLocation().state?.book ?? null;
+  // 서재에 담은 뒤 서버 책 번호가 채워진 책. 담기 전에는 넘겨받은 책 그대로
+  const [shelfBook, setShelfBook] = useState(null);
+  const book = shelfBook ?? passedBook;
 
   const [step, setStep] = useState("setup"); // setup | reading | askClose | pages | howRecord
   const [savedBook, setSavedBook] = useState(null); // 쪽수까지 저장한 책 (서버 번호가 채워진 값)
@@ -142,6 +145,19 @@ const Timer = () => {
     setRunning(true);
   };
 
+  // 읽는 책이 서버 책 번호를 갖고 있게 한다 (책 검색의 '바로 읽기'로 온 책은 서재에 없어서 번호가 없다).
+  // 공동서재 책이거나 이미 번호가 있으면 그대로, 없으면 나의 서재에 담고 번호를 채운다. 못 담으면 null
+  // 한 번 담으면 shelfBook 에 남겨서 인용구·쪽수 저장이 같은 책 번호를 쓴다
+  const ensureOnShelf = async () => {
+    if (Number.isInteger(book.jointId) || Number.isInteger(book.serverBookId)) return book;
+    const added = await addToMyLibrary(book);
+    const shelf = added === "added" || added === "exists" ? findInMyLibrary(book) : null;
+    if (!shelf || !Number.isInteger(shelf.serverBookId)) return null;
+    const next = { ...book, ...shelf };
+    setShelfBook(next);
+    return next;
+  };
+
   // 오늘은 여기까지: 읽은 시간·쪽수를 저장하고 감상문 쓰기로 간다
   const finish = async () => {
     const readPage = Number(page);
@@ -162,11 +178,11 @@ const Timer = () => {
     }
     setSaving(true);
     // 읽은 시간·쪽수는 서버의 책 번호로 저장한다. 서재에 없는 책(책 검색의 '바로 읽기')이면 먼저 나의 서재에 담는다
-    let target = book;
-    if (!Number.isInteger(book.jointId) && !Number.isInteger(book.serverBookId)) {
-      const added = await addToMyLibrary(book);
-      const shelf = added === "added" || added === "exists" ? findInMyLibrary(book) : null;
-      target = shelf ? { ...book, ...shelf } : book;
+    const target = await ensureOnShelf();
+    if (!target) {
+      setSaving(false);
+      showToast("나의 서재에 담지 못해서 기록을 저장할 수 없어요. 잠시 후 다시 시도해주세요.");
+      return;
     }
     const seconds = Math.round(elapsed); // 서버에는 초 단위로 보낸다
     // 저장 중에 로그인이 만료되면 로그인 화면으로 넘어가므로, 보내기 전에 기록을 보관해 둔다 (다시 로그인하면 전송)
@@ -204,9 +220,16 @@ const Timer = () => {
     setStep("howRecord");
   };
 
-  const saveQuote = async ({ book: quoteBook, page: quotePage, text }) => {
+  const saveQuote = async ({ page: quotePage, text }) => {
     setSaving(true);
-    const result = await addQuote({ book: quoteBook, page: quotePage, text });
+    // 인용구도 서버 책 번호로 저장한다. 서재에 없는 책이면 먼저 나의 서재에 담는다
+    const target = await ensureOnShelf();
+    if (!target) {
+      setSaving(false);
+      showToast("나의 서재에 담지 못해서 인용구를 저장할 수 없어요.");
+      return;
+    }
+    const result = await addQuote({ book: target, page: quotePage, text });
     setSaving(false);
     if (result !== "saved") {
       showToast("인용구를 저장하지 못했어요.");

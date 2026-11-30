@@ -5,7 +5,6 @@ import treeImg from "../../../images/dadoktree.png";
 import logoImg from "../../../images/dadokdadok.png"
 import backIcon from "../../../images/back.png";
 
-// onBack 을 주면 카드 왼쪽 위에 뒤로 가기 버튼이 생긴다
 const AuthLayout = ({ children, onBack }) => {
     const scale = useAuthScale();
     return (

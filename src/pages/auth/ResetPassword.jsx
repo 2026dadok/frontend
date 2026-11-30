@@ -81,15 +81,15 @@ const ResetPassword = ({ onBackToLogin }) => {
   return (
     <div className="fa-step">
       <LineInput placeholder="이메일" type="email" value={email} onChange={setEmail} />
+      {/* 이메일을 적고 바로 누르도록 이메일 칸 밑에 둔다 (인증번호 칸보다 먼저) */}
+      <button type="button" className="fa-send-link" onClick={handleStartVerify} disabled={sending || resendCooldown > 0}>
+        {sendLabel}
+      </button>
 
       <div className="ev-code-row">
         <LineInput placeholder="인증번호 6자리 입력" value={code} onChange={setCode} />
         {codeSent && <span className="ev-timer">{timeText}</span>}
       </div>
-
-      <button type="button" className="fa-send-link" onClick={handleStartVerify} disabled={sending || resendCooldown > 0}>
-        {sendLabel}
-      </button>
 
       {codeSent && (
         <button type="button" className="fa-submit" onClick={handleVerify}>
