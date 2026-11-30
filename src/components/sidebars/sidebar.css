@@ -74,11 +74,14 @@
   pointer-events: none;
 }
 
+/* 지금 보고 있는 메뉴(active)도 이름을 계속 보여준다 */
+.sidebar-item.active img,
 .sidebar-item:hover img,
 .sidebar-item:focus-visible img {
   transform: translateY(-9px);
 }
 
+.sidebar-item.active span,
 .sidebar-item:hover span,
 .sidebar-item:focus-visible span {
   opacity: 1;
