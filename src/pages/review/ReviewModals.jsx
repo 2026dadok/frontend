@@ -5,8 +5,6 @@ import { pageRangeOf, startPageOf } from "./reviewExtras";
 
 // 감상문 최대 글자 수 (피그마 시안)
 export const MAX_LENGTH = 1000;
-// TODO: 공동서재 새 감상문은 DB 칸(daily_reflection.content)이 300자라 아직 300자까지만 받는다
-const JOINT_MAX_LENGTH = 300;
 
 // 팝업 안쪽 오른쪽 위의 닫기(×) 버튼. plain: 동그라미 없이 연한 × (감상문 전체 보기, 피그마)
 const CloseButton = ({ onClick, plain = false }) => (
@@ -127,7 +125,6 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
   const text = content.trim();
   // 타이머로 오늘 쪽수를 저장하지 않고 바로 쓰러 왔으면, 오늘 읽은 쪽수(시작 - 끝)를 여기서 받는다 (피그마: 제목 옆 "36 - 58쪽")
   const askPages = !range;
-  const maxLength = Number.isInteger(book.jointId) ? JOINT_MAX_LENGTH : MAX_LENGTH;
   // 시작 쪽은 이전 감상문의 마지막 쪽을 흐린 글씨(placeholder)로 보여주고, 비워 두면 그 쪽으로 본다
   const startPage = startPageOf(book);
   const [fromPage, setFromPage] = useState("");
@@ -193,12 +190,12 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
             <textarea
               autoFocus={!askPages}
               value={content}
-              maxLength={maxLength}
+              maxLength={MAX_LENGTH}
               placeholder="자유롭게 책을 읽었을 때 느낀 모든 것을 자유롭게 적어보세요!"
               aria-label="감상문"
               onChange={(e) => setContent(e.target.value)}
             />
-            <span className="review-write-count">{content.length} / {maxLength}자</span>
+            <span className="review-write-count">{content.length} / {MAX_LENGTH}자</span>
           </label>
         </div>
 

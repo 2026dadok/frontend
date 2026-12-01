@@ -136,13 +136,15 @@ const AiReview = () => {
   };
 
   // 다시 만들기: 대화부터 새로 한다. 이전 감상문은 새 감상문이 저장된 뒤에 지운다 (중간에 나가면 남는다)
+  // 나의 서재 책만 (공동서재는 지우는 API 가 없다)
   const restart = () => {
+    if (!window.confirm("독다지와 처음부터 다시 이야기해요. 새 감상문을 만들면 지금 감상문은 지워져요. 다시 만들까요?")) return;
     setPreviousId(review.id);
     setReview(null);
     setReady(false);
     setInput("");
     setStep("chat");
-    ask([]);
+    ask([]); // 첫 질문부터 다시
   };
 
   // 만든 감상문을 직접 고쳐서 저장한다. 서버가 받아줘야 바뀐다
@@ -250,13 +252,6 @@ const AiReview = () => {
               </form>
             </section>
           )}
-          {/* 감상문을 만들 만큼 이야기했으면 카드 밖 오른쪽 아래에 [완료] (피그마 'AI 감상문'). 누르면 감상문을 만든다 */}
-          {step === "chat" && !todayDone && ready && (
-            <button type="button" className="ai-make" onClick={make}>
-              완료
-            </button>
-          )}
-
           {(step === "writing" || step === "done") && (
             <section className="ai-status">
               <div className="ai-bubble">
@@ -332,6 +327,13 @@ const AiReview = () => {
 
           <Toast message={toast} />
         </div>
+        {/* 감상문을 만들 만큼 이야기했으면 화면 오른쪽 끝, 대화 카드 아랫선에 맞춰 [완료] (피그마 'AI 감상문'). 누르면 감상문을 만든다.
+            화면이 넓어 판이 가운데로 가도 오른쪽 끝에 붙도록 판 밖(화면 틀)에 둔다 */}
+        {step === "chat" && !todayDone && ready && (
+          <button type="button" className="ai-make" onClick={make}>
+            완료
+          </button>
+        )}
       </div>
     </div>
   );

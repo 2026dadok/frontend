@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     // host: true → 같은 네트워크·외부에서도 접속 가능 (npm run dev 할 때 Network 주소가 나온다)
-    server: { proxy, host: true, allowedHosts },
+    server: { proxy, host: true, allowedHosts: true },
     preview: { host: true, allowedHosts }, // npm run preview 로 켤 때도 같게
   }
 })
