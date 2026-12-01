@@ -20,8 +20,8 @@ const DESIGN_CANVAS_W = 1419;
 const SHELF_LEFT = 109;
 const SHELF_RIGHT = 112;
 const SHELF_SIDE_SPACE = 16 + 41 + 36 + 41 + 22; // 서재 카드 안 양쪽의 화살표·여백
-const BOOK_W = 169;
-const BOOK_GAP = 37;
+const BOOK_W = 180;
+const BOOK_GAP = 32;
 const ALL = "전체";
 
 const ICONS = {
@@ -227,10 +227,11 @@ const Library = () => {
             {/* 책이 한 쪽에 다 들어가면 화살표가 필요 없어서 그 자리를 없앤다 (single: 왼쪽 여백을 책 사이 간격과 같게) */}
             <div className={`lib-row ${lastPage === 0 ? "single" : ""}`}>
               <Arrow direction="prev" hidden={currentPage === 0} onClick={() => { setPage(currentPage - 1); setMenuId(null); }} />
-              <div className="lib-books">
+              <div className={`lib-books ${pageItems.length === slotsPerPage ? "full" : ""}`}>
                 {pageItems.map((book, i) =>
                   book ? (
-                    <div key={menuKey(book)} className={`lib-book-wrap ${i >= 3 ? "flip" : ""}`}>
+                    // 메뉴는 책 오른쪽에 연다. 맨 오른쪽 칸만 화면 밖으로 나가지 않게 왼쪽에 연다
+                    <div key={menuKey(book)} className={`lib-book-wrap ${slotsPerPage > 1 && i === slotsPerPage - 1 ? "flip" : ""}`}>
                       <button
                         type="button"
                         className={`lib-book ${menuId === menuKey(book) ? "selected" : ""}`}

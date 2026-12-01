@@ -2,16 +2,17 @@
 import { tokenUserId } from "../../api/session";
 import { daysSince } from "../bookSearch/bookStore";
 
+const isToday = (date) => new Date(date).toDateString() === new Date().toDateString();
+
 // ───────── 일차 계산 ─────────
-// 일차는 백엔드가 정한다.
+// 일차: 공동서재는 백엔드가 정하고, 나의 서재는 감상문 날짜로 프론트가 센다 (bookStore.syncCommentaries).
 //   공동서재 책: 함께 읽기 시작한 날부터 센 날짜 (서버가 시작일 started_at 을 준다)
-//   나의 서재 책: 감상문을 쓴 순서 (1번째, 2번째 …). 하루에 몇 번이든 쓸 수 있다 (백엔드도 여러 번 받는다).
-//     그래서 늘 "마지막으로 쓴 일차 + 1" 칸이 비어 있고, 다음 감상문은 그 일차가 된다.
-//   공동서재 책: 백엔드가 하루 한 번만 받는다 (POST /shared-readings/{id}/reflections → 409).
-//     TODO: 백엔드가 여러 번 받게 바뀌면 나의 서재처럼 바꾼다
+//   나의 서재 책: 감상문을 쓴 날짜 순서 (첫째 날, 둘째 날 …). 날짜가 바뀌어야 다음 일차가 생긴다.
+//     화면에서는 하루에 한 번만 새로 쓴다 (공동서재와 같다).
+// 돌려주는 값 = 오늘의 일차 (감상문 화면의 맨 마지막 칸)
 export const countDays = (book, entries) => {
   const lastWritten = Math.max(0, ...entries.map((e) => e.day));
-  if (!Number.isInteger(book?.jointId)) return lastWritten + 1;
+  if (!Number.isInteger(book?.jointId)) return entries.some((e) => isToday(e.date)) ? lastWritten : lastWritten + 1;
   return Math.max(1, lastWritten, book.startedAt ? daysSince(book.startedAt) + 1 : 1);
 };
 
@@ -50,12 +51,19 @@ const formatRange = (range) => {
   return range.from && range.from !== range.to ? `${range.from}-${range.to}쪽` : `${range.to}쪽`;
 };
 
-// 쪽수를 저장했을 때: 지난번 쪽수(fromPage) 다음부터 toPage 까지 읽었다고 남긴다.
+// 새로 쓰는 감상문의 시작 쪽 = 이전 감상문의 마지막 쪽.
+// 이전 감상문의 쪽수를 모르면(새 탭 등) 서버에 저장된 마지막 쪽(readPage), 읽은 적이 없으면 1쪽
+export const startPageOf = (book) => {
+  const reviewed = Object.values(rangesOf(book).days ?? {}).map((r) => Number(r?.to) || 0);
+  return Math.max(0, ...reviewed) || Math.max(1, Number(book?.readPage) || 0);
+};
+
+// 쪽수를 저장했을 때: startPage(지난번에 멈춘 쪽)부터 toPage 까지 읽었다고 남긴다.
 // 감상문을 쓰기 전에 여러 번 읽으면 처음 시작한 쪽 ~ 마지막 쪽으로 합친다
-export const recordReadPages = (book, fromPage, toPage) => {
+export const recordReadPages = (book, startPage, toPage) => {
   const to = Number(toPage);
   if (!Number.isInteger(to) || to < 1) return;
-  const from = Math.min(to, Math.max(1, (Number(fromPage) || 0) + 1));
+  const from = Math.min(to, Math.max(1, Number(startPage) || 0));
   const mine = rangesOf(book);
   const before = mine.pending;
   mine.pending = { from: before ? Math.min(before.from, from) : from, to: Math.max(before?.to ?? 0, to) };

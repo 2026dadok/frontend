@@ -5,7 +5,7 @@ import { PATHS } from "../../routes";
 import useFitScale from "../../hooks/useFitScale";
 import useToast from "../../hooks/useToast";
 import { fetchBookIntro } from "../bookSearch/bookSearchApi";
-import { addCommentary, canEditCommentary, getCommentaries, getMyLibrary, getSharedLibrary, syncCommentaries, syncMyLibrary, syncSharedLibrary, updateCommentary, updateShelfBook } from "../bookSearch/bookStore";
+import { addCommentary, canEditCommentary, getCommentaries, getMyLibrary, getSharedLibrary, syncCommentaries, syncMyLibrary, syncProgress, syncSharedLibrary, updateCommentary, updateReadPage, updateShelfBook } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { CommentaryDetailModal, CommentaryWriteModal } from "./ReviewModals";
 import { attachReadPages, clearDraft, countDays, pageRangeOf, recordReadPages } from "./reviewExtras";
@@ -81,12 +81,15 @@ const Review = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const book = location.state?.book ?? firstBook;
+  const passedBook = location.state?.book ?? firstBook;
+  // 서버에서 새로 받은 진행도. 넘겨받은 책의 읽은 쪽·완독 여부는 옛날 값일 수 있어서 덮어쓴다
+  const [progress, setProgress] = useState(null);
+  const book = useMemo(() => (passedBook && progress ? { ...passedBook, ...progress } : passedBook), [passedBook, progress]);
 
   const [version, setVersion] = useState(0); // 감상문을 저장한 뒤 목록을 다시 읽기 위한 값
   const [toast, showToast] = useToast();
   const [saving, setSaving] = useState(false);
-  const [openDay, setOpenDay] = useState(null); // 전체 보기 팝업에 열린 일차
+  const [openAt, setOpenAt] = useState(null); // 전체 보기 팝업에 열린 감상문 (entries 안의 순서)
 
   const entries = useMemo(() => {
     if (!book) return [];
@@ -99,22 +102,23 @@ const Review = () => {
   const [writeDay, setWriteDay] = useState(null);
   const wantsWrite = params.get("write") === "1" && !isFriend;
 
-  // 서버의 감상문(나 / 공동서재 친구)을 받아 오면 목록을 다시 그린다
+  // 서버의 감상문(나 / 공동서재 친구)과 진행도를 받아 오면 다시 그린다. 쓰기 창은 둘 다 받은 뒤에 연다
   useEffect(() => {
-    if (!book) return undefined;
+    if (!passedBook) return undefined;
     let alive = true;
-    syncCommentaries(book, isFriend ? "partner" : "me").then((list) => {
+    Promise.all([syncCommentaries(passedBook, isFriend ? "partner" : "me"), syncProgress(passedBook)]).then(([list, latest]) => {
       if (!alive) return;
+      if (latest) setProgress(latest);
       setVersion((v) => v + 1);
       if (!wantsWrite) return;
-      const day = countDays(book, list);
+      const day = countDays(passedBook, list);
       if (!list.some((e) => e.day === day)) setWriteDay(day);
-      else showToast("오늘의 감상문은 이미 작성했어요."); // 공동서재는 하루 한 번
+      else showToast("오늘의 감상문은 이미 작성했어요."); // 하루 한 번
     });
     return () => {
       alive = false;
     };
-  }, [book, isFriend, wantsWrite, showToast]);
+  }, [passedBook, isFriend, wantsWrite, showToast]);
 
   const { days, completedDay } = useMemo(() => {
     const total = countDays(book, entries);
@@ -150,14 +154,20 @@ const Review = () => {
   }
 
   const ownerName = isFriend ? `${book.friendName ?? "친구"}님` : "나";
-  const entryOf = (day) => entries.find((e) => e.day === day);
   const dayLabel = (day) => `${day}일차${day === completedDay ? " / 완독" : ""}`;
 
-  // 전체 보기 팝업에서 넘길 수 있는 일차 = 글이 있는 일차 (큰 번호 → 작은 번호)
-  const writtenDays = days.filter((d) => entryOf(d));
-  const openIndex = writtenDays.indexOf(openDay);
-  const goPrev = openIndex > 0 ? () => setOpenDay(writtenDays[openIndex - 1]) : null;
-  const goNext = openIndex >= 0 && openIndex < writtenDays.length - 1 ? () => setOpenDay(writtenDays[openIndex + 1]) : null;
+  // 일차마다 한 칸. 글이 없는 일차는 빈 칸, 같은 날에 여러 번 쓴 (예전) 감상문은 같은 일차의 칸이 여러 개가 된다
+  const cards = days.flatMap((day) => {
+    const written = entries.map((entry, index) => ({ day, entry, index })).filter((c) => c.entry.day === day);
+    return written.length ? written.reverse() : [{ day, entry: null, index: null }];
+  });
+
+  // 전체 보기 팝업에서는 글이 있는 칸끼리 넘긴다 (큰 일차 → 작은 일차)
+  const written = cards.filter((c) => c.entry);
+  const openIndex = written.findIndex((c) => c.index === openAt);
+  const opened = written[openIndex] ?? null;
+  const goPrev = openIndex > 0 ? () => setOpenAt(written[openIndex - 1].index) : null;
+  const goNext = openIndex >= 0 && openIndex < written.length - 1 ? () => setOpenAt(written[openIndex + 1].index) : null;
 
   // 전체 보기에서 [수정] → 저장. 성공하면 true (팝업이 보기 모드로 돌아간다)
   const editCommentary = async (entry, content) => {
@@ -185,8 +195,12 @@ const Review = () => {
         showToast("읽은 쪽수를 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
         return;
       }
-      recordReadPages(book, pages.from - 1, pages.to); // 저장하면 이 감상문 카드에 "시작-끝쪽" 으로 붙는다
-      if (pages.to > last) updateShelfBook(book.id, { readPage: pages.to });
+      recordReadPages(book, pages.from, pages.to); // 저장하면 이 감상문 카드에 "시작-끝쪽" 으로 붙는다
+      if (pages.to > last) {
+        updateReadPage(book, pages.to);
+        setProgress((before) => ({ ...before, readPage: pages.to }));
+        syncProgress(book).then((latest) => latest && setProgress(latest)); // 완독 표시까지 서버 값으로
+      }
     }
     const result = await addCommentary(book, writeDay, content);
     setSaving(false);
@@ -194,8 +208,12 @@ const Review = () => {
       showToast("오늘의 감상문은 이미 작성했어요.");
       return;
     }
+    if (result === "ended") {
+      showToast("끝난 공동서재에는 감상문을 더 쓸 수 없어요.");
+      return;
+    }
     if (result !== "saved") {
-      // TODO: 백엔드는 새 감상문을 아직 300자까지만 받는다 (고치기는 1000자). 1000자로 늘려 달라고 요청함
+      // 1000자를 받지 않는 예전 서버
       showToast(content.length > 300 ? "지금은 300자까지만 저장할 수 있어요." : "감상문을 저장하지 못했어요.");
       return;
     }
@@ -204,7 +222,7 @@ const Review = () => {
     setWriteDay(null);
     setVersion((v) => v + 1);
     showToast("감상문을 저장했어요.");
-    // 일차는 백엔드가 정한다 (나의 서재: 쓴 순서, 공동서재: 함께 읽은 날). 서버 값으로 다시 맞춘다
+    // 서버 목록으로 다시 맞춘다 (일차 · 서버 번호)
     syncCommentaries(book, "me").then(() => setVersion((v) => v + 1));
   };
 
@@ -250,16 +268,16 @@ const Review = () => {
           <hr className="review-divider" />
 
           <div className="review-grid">
-            {days.map((day) => (
+            {cards.map(({ day, entry, index }) => (
               <DayCard
-                key={day}
+                key={entry ? `entry-${index}` : `empty-${day}`}
                 day={day}
-                entry={entryOf(day)}
+                entry={entry}
                 // 쓴 감상문은 그 일차의 쪽수, 아직 안 쓴 마지막 일차는 지금까지 읽은 쪽수. 친구 감상문의 쪽수는 모른다
-                range={isFriend ? "" : entryOf(day) ? pageRangeOf(book, entryOf(day)) : day === days[0] ? pageRangeOf(book) : ""}
+                range={isFriend ? "" : entry ? pageRangeOf(book, entry) : day === days[0] ? pageRangeOf(book) : ""}
                 completed={day === completedDay}
-                canWrite={!isFriend}
-                onOpen={() => setOpenDay(day)}
+                canWrite={!isFriend && day === days[0]} // 서버는 늘 오늘 감상문으로 저장한다 → 지난 날의 빈 칸에는 버튼이 없다
+                onOpen={() => setOpenAt(index)}
                 onWrite={() => setWriteDay(day)}
               />
             ))}
@@ -269,17 +287,17 @@ const Review = () => {
         </div>
       </div>
 
-      {openDay !== null && entryOf(openDay) && (
+      {opened && (
         <CommentaryDetailModal
           scale={scale}
-          label={dayLabel(openDay)}
-          entry={entryOf(openDay)}
-          range={isFriend ? "" : pageRangeOf(book, entryOf(openDay))}
+          label={dayLabel(opened.day)}
+          entry={opened.entry}
+          range={isFriend ? "" : pageRangeOf(book, opened.entry)}
           saving={saving}
-          onSave={!isFriend && canEditCommentary(book, entryOf(openDay)) ? (content) => editCommentary(entryOf(openDay), content) : undefined}
+          onSave={!isFriend && canEditCommentary(book, opened.entry) ? (content) => editCommentary(opened.entry, content) : undefined}
           onPrev={goPrev}
           onNext={goNext}
-          onClose={() => setOpenDay(null)}
+          onClose={() => setOpenAt(null)}
         />
       )}
       {writeDay !== null && (

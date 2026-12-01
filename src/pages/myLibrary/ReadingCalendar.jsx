@@ -16,7 +16,7 @@ const levelOf = (minutes) => {
 };
 
 const colorOf = (level) =>
-  level === 0 ? "#fdf1f1" : `hsl(345 52% ${Math.max(40, 90 - (level - 1) * 5.5)}%)`;
+  level === 0 ? "#f8e8e9" : `hsl(348 60% ${Math.max(40, 82 - (level - 1) * 4.7)}%)`; // 안 읽은 날과 조금 읽은 날이 구분되게
 
 // 읽은 시간 글자: 45분 / 1시간 / 1시간 15분
 const durationText = (minutes) => {
@@ -43,8 +43,22 @@ const ReadingCalendar = ({ year, log }) => {
     return list;
   }, [year]);
 
+  // 각 달 1일이 몇 번째 주(칸의 세로줄, 1부터)에 있는지: 그 줄 위에 달 이름을 적는다
+  const months = useMemo(() => {
+    const offset = (new Date(year, 0, 1).getDay() + 6) % 7;
+    return Array.from({ length: 12 }, (_, m) => {
+      const dayOfYear = Math.round((new Date(year, m, 1) - new Date(year, 0, 1)) / DAY_MS);
+      return { label: `${m + 1}월`, column: Math.floor((dayOfYear + offset) / 7) + 1 };
+    });
+  }, [year]);
+
   return (
     <div className="lib-cal">
+      <div className="lib-cal-months" aria-hidden="true">
+        {months.map((m) => (
+          <span key={m.label} style={{ gridColumn: `${m.column} / span 3` }}>{m.label}</span>
+        ))}
+      </div>
       <div className="lib-cal-body">
         <div className="lib-cal-days" aria-hidden="true">
           {WEEKDAYS.map((d) => (

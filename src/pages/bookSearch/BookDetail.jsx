@@ -83,7 +83,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
       return;
     }
     if (mine) {
-      const next = await updateMyReview(book.id, text);
+      const next = await updateMyReview(book.id, { rating, content: text });
       if (!next) {
         showToast("리뷰를 수정하지 못했어요.");
         return;
@@ -123,6 +123,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
   };
 
   const cancelEdit = () => {
+    setRating(mine?.rating ?? 0);
     setContent(mine?.content ?? "");
     setEditing(false);
   };
@@ -206,7 +207,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
             <h2>리뷰</h2>
             <div className="bs-my-rating">
               <span>나의 리뷰</span>
-              <StarInput value={rating} onChange={setRating} disabled={Boolean(mine)} />
+              <StarInput value={rating} onChange={setRating} disabled={Boolean(mine) && !editing} />
             </div>
             <form
               className="bs-review-form"
@@ -222,7 +223,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
                 maxLength={MAX_REVIEW_LENGTH}
                 placeholder="이 책에 대한 한줄평을 남겨주세요."
                 aria-label="한줄평"
-                readOnly={Boolean(mine) && !editing}
+                disabled={Boolean(mine) && !editing} // 이미 쓴 리뷰는 [수정]을 누르기 전에는 커서가 들어가지 않는다
                 onChange={(e) => setContent(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key !== "Enter" || e.shiftKey) return;

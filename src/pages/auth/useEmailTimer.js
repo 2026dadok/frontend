@@ -43,7 +43,8 @@ const useEmailTimer = () => {
       alert("메일 서버의 응답이 늦어요. 메일함을 확인해서 인증번호가 왔으면 입력해 주세요.\n오지 않으면 잠시 뒤 '다시 받기'를 눌러 주세요.");
       return;
     }
-    alert(failMessage);
+    // 서버 쪽 문제(메일 발송 실패 등)면 이메일을 확인하라는 문구 대신 다시 시도하라고 알린다
+    alert(status >= 500 ? "인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요." : failMessage);
   };
 
   const timeText = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;

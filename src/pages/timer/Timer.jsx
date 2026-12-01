@@ -5,7 +5,7 @@ import useToast from "../../hooks/useToast";
 import GoalTimeInput from "../../components/goalTime/GoalTimeInput";
 import { normalizeGoalTime } from "../../components/goalTime/goalTime";
 import { Toast } from "../bookSearch/parts";
-import { addToMyLibrary, findInMyLibrary, updateShelfBook } from "../bookSearch/bookStore";
+import { addToMyLibrary, findInMyLibrary, updateReadPage } from "../bookSearch/bookStore";
 import { QuoteAddModal } from "../quote/QuoteModals";
 import { addQuote } from "../quote/quoteStore";
 import { addStudyTime, fetchGoalTime, saveReadPages } from "./timerApi";
@@ -207,17 +207,19 @@ const Timer = () => {
     // 하나만 실패하면 다시 저장하면 다른 쪽이 중복되므로, 알리고 넘어간다
     if (!timeSaved) alert("읽은 쪽수는 저장했지만 읽은 시간은 저장하지 못했어요.");
     if (!pagesSaved) alert("읽은 시간은 저장했지만 쪽수는 저장하지 못했어요.");
-    // 감상문 카드에 "몇 쪽부터 몇 쪽까지" 보여주려고 기록해 둔다 (지난번 쪽수 다음 ~ 오늘 쪽수)
-    const lastPage = findInMyLibrary(target)?.readPage ?? target.readPage ?? 0;
+    // 감상문 카드에 "몇 쪽부터 몇 쪽까지" 보여주려고 기록해 둔다 (지난번에 멈춘 쪽 ~ 오늘 쪽수)
+    // 공동서재 책은 같은 책이 나의 서재에 있어도 공동서재의 읽은 쪽을 쓴다
+    const mine = Number.isInteger(target.jointId) ? null : findInMyLibrary(target);
+    const lastPage = mine?.readPage ?? target.readPage ?? 0;
     recordReadPages(target, lastPage, readPage);
-    updateShelfBook(target.id, { readPage });
+    updateReadPage(target, readPage);
     // AI 감상문: 나의 서재 책은 내 서재 칸 번호(lib_book_id)가 있어야 하고, 공동서재 책은 공동서재 번호로 만든다.
     // 둘 다 없으면 바로 쓰기 창으로
     if (!Number.isInteger(target.jointId) && !Number.isInteger(target.libBookId)) {
-      navigate(`${PATHS.review}?write=1`, { state: { book: target } });
+      navigate(`${PATHS.review}?write=1`, { state: { book: { ...target, readPage } } });
       return;
     }
-    setSavedBook(target);
+    setSavedBook({ ...target, readPage });
     setStep("howRecord");
   };
 
