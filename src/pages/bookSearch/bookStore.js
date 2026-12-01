@@ -443,15 +443,17 @@ export const saveMyReview = async (book, { rating, content }) => {
 
 // 내 리뷰 수정은 DB에 저장되어야 하므로 백엔드(PUT /books/reviews)가 성공했을 때만 화면 값을 바꾼다.
 // 서버가 받아주지 않으면 null (브라우저에는 아무것도 저장하지 않는다).
-export const updateMyReview = async (bookId, content) => {
+// rating: 고친 별점 (1~5). 없으면 원래 별점 그대로
+export const updateMyReview = async (bookId, content, rating) => {
   const all = read(KEYS.reviews, {});
   const me = getMe();
   const list = all[bookId] ?? [];
   const mine = list.find((r) => r.userKey === me.key);
   if (!mine) return null;
-  const { ok } = await requestServer("PUT", "/books/reviews", { reviewID: mine.reviewId, content, rating: mine.rating });
+  const nextRating = rating || mine.rating;
+  const { ok } = await requestServer("PUT", "/books/reviews", { reviewID: mine.reviewId, content, rating: nextRating });
   if (!ok) return null;
-  const next = list.map((r) => (r.userKey === me.key ? { ...r, content } : r));
+  const next = list.map((r) => (r.userKey === me.key ? { ...r, content, rating: nextRating } : r));
   return write(KEYS.reviews, { ...all, [bookId]: next }) ? next : null;
 };
 

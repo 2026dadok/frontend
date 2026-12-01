@@ -83,7 +83,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
       return;
     }
     if (mine) {
-      const next = await updateMyReview(book.id, text);
+      const next = await updateMyReview(book.id, text, rating);
       if (!next) {
         showToast("리뷰를 수정하지 못했어요.");
         return;
@@ -124,6 +124,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
 
   const cancelEdit = () => {
     setContent(mine?.content ?? "");
+    setRating(mine?.rating ?? 0); // 고치던 별점도 원래대로
     setEditing(false);
   };
 
@@ -206,7 +207,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
             <h2>리뷰</h2>
             <div className="bs-my-rating">
               <span>나의 리뷰</span>
-              <StarInput value={rating} onChange={setRating} disabled={Boolean(mine)} />
+              <StarInput value={rating} onChange={setRating} disabled={Boolean(mine) && !editing} />
             </div>
             <form
               className="bs-review-form"
