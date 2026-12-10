@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SkelImg, Skeleton } from "../../components/Skeleton";
 import { fetchAuthorOtherBooks } from "./bookSearchApi";
 import { deleteMyReview, getMe, getReviews, saveMyReview, summarizeReviews, syncReviews, updateMyReview } from "./bookStore";
@@ -28,6 +28,10 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
   const [content, setContent] = useState(mine?.content ?? "");
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false); // 내 리뷰 수정 중인지
+  const [loaded, setLoaded] = useState(false); // 서버의 리뷰를 다 확인했는지 (그 전에는 내가 쓴 리뷰가 있는지 모른다)
+  const [menuOpen, setMenuOpen] = useState(false); // 내 리뷰의 케밥 메뉴(수정 / 삭제)
+  const formRef = useRef(null);
+  const showForm = mine ? editing : loaded; // 리뷰를 쓰면 작성 칸을 숨기고, 케밥에서 [수정]을 누르면 다시 보여준다
   const [others, setOthers] = useState(null); // null = 불러오는 중
 
   // 서버의 리뷰 목록을 받아 온다. 내 리뷰가 있으면 입력칸도 그 값으로 채운다 (새로고침해도 수정·삭제할 수 있게)
@@ -36,6 +40,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
     syncReviews(book).then((list) => {
       if (!alive) return;
       setReviews(list);
+      setLoaded(true);
       const myReview = list.find((r) => r.userKey === me.key);
       if (myReview) {
         setRating(myReview.rating);
@@ -61,6 +66,28 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
     };
   }, [book]);
 
+  // 케밥 메뉴 밖을 누르거나 Esc 를 누르면 닫는다
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onDown = (e) => !e.target.closest?.(".bs-review-kebab") && setMenuOpen(false);
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  // [수정]을 누르면 다시 나온 작성 칸이 보이게 올리고, 글 끝에 커서를 둔다
+  useEffect(() => {
+    if (!editing) return;
+    const input = formRef.current?.querySelector("textarea");
+    input?.focus({ preventScroll: true });
+    input?.setSelectionRange(input.value.length, input.value.length);
+    formRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [editing]);
+
   const { count, average } = summarizeReviews(reviews);
   // 내 리뷰도 이 목록에 같이 들어간다 (최신순)
   const reviewList = [...reviews].sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -68,11 +95,6 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
   const foldable = intro.length > INTRO_FOLD_LENGTH;
 
   const submitReview = async () => {
-    // 이미 쓴 리뷰: 처음엔 잠겨 있고 [수정]을 눌러야 고칠 수 있다. 저장은 백엔드가 받아줘야 반영된다.
-    if (mine && !editing) {
-      setEditing(true);
-      return;
-    }
     const text = content.trim();
     if (!mine && !rating) {
       showToast("별점을 선택해주세요.");
@@ -109,6 +131,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
 
   // 내 리뷰 삭제 (DELETE /books/reviews). 서버가 지워줬을 때만 화면에서도 지운다
   const removeReview = async () => {
+    setMenuOpen(false);
     if (!window.confirm("내 리뷰를 삭제할까요?")) return;
     const next = await deleteMyReview(book.id);
     if (!next) {
@@ -205,44 +228,43 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
 
           <section className="bs-reviews">
             <h2>리뷰</h2>
-            <div className="bs-my-rating">
-              <span>나의 리뷰</span>
-              <StarInput value={rating} onChange={setRating} disabled={Boolean(mine) && !editing} />
-            </div>
-            <form
-              className="bs-review-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitReview();
-              }}
-            >
-              {/* 글이 길어지면 칸이 아래로 늘어난다. Enter = 등록, Shift+Enter = 줄바꿈 */}
-              <textarea
-                rows={1}
-                value={content}
-                maxLength={MAX_REVIEW_LENGTH}
-                placeholder="이 책에 대한 한줄평을 남겨주세요."
-                aria-label="한줄평"
-                readOnly={Boolean(mine) && !editing}
-                onChange={(e) => setContent(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter" || e.shiftKey) return;
-                  e.preventDefault(); // 한글 입력 중(조합 중)인 Enter 는 글자 확정만 하고 등록하지 않는다
-                  if (!e.nativeEvent.isComposing) submitReview();
-                }}
-              />
-              {editing && (
-                <>
-                  <button type="button" className="bs-review-cancel" onClick={removeReview}>
-                    삭제
-                  </button>
-                  <button type="button" className="bs-review-cancel" onClick={cancelEdit}>
-                    취소
-                  </button>
-                </>
-              )}
-              <button type="submit">{!mine ? "등록" : editing ? "저장" : "수정"}</button>
-            </form>
+            {showForm && (
+              <>
+                <div className="bs-my-rating">
+                  <span>나의 리뷰</span>
+                  <StarInput value={rating} onChange={setRating} />
+                </div>
+                <form
+                  ref={formRef}
+                  className="bs-review-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submitReview();
+                  }}
+                >
+                  {/* 글이 길어지면 칸이 아래로 늘어난다. Enter = 등록, Shift+Enter = 줄바꿈 */}
+                  <textarea
+                    rows={1}
+                    value={content}
+                    maxLength={MAX_REVIEW_LENGTH}
+                    placeholder="이 책에 대한 한줄평을 남겨주세요."
+                    aria-label="한줄평"
+                    onChange={(e) => setContent(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" || e.shiftKey) return;
+                      e.preventDefault(); // 한글 입력 중(조합 중)인 Enter 는 글자 확정만 하고 등록하지 않는다
+                      if (!e.nativeEvent.isComposing) submitReview();
+                    }}
+                  />
+                  {editing && (
+                    <button type="button" className="bs-review-cancel" onClick={cancelEdit}>
+                      취소
+                    </button>
+                  )}
+                  <button type="submit">{mine ? "저장" : "등록"}</button>
+                </form>
+              </>
+            )}
 
             <h3 className="bs-others-title">
               다른 사람들의 리뷰 <span>({reviewList.length})</span>
@@ -263,6 +285,37 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
                     </div>
                     <p>{r.content}</p>
                   </div>
+                  {r.userKey === me.key && !editing && (
+                    <div className="bs-review-kebab">
+                      <button
+                        type="button"
+                        className="dots"
+                        aria-label="내 리뷰 메뉴"
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
+                        onClick={() => setMenuOpen((v) => !v)}
+                      >
+                        <i /><i /><i />
+                      </button>
+                      {menuOpen && (
+                        <div className="menu" role="menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              setEditing(true);
+                            }}
+                          >
+                            수정
+                          </button>
+                          <button type="button" role="menuitem" onClick={removeReview}>
+                            삭제
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

@@ -252,7 +252,6 @@
 .bs-review-form button:hover { background: #fbd9ce; }
 .bs-review-form .bs-review-cancel { margin-right: 6px; background: #f1f1f1; }
 .bs-review-form .bs-review-cancel:hover { background: #e8e8e8; }
-.bs-review-form textarea:read-only { color: #777; }
 
 /* 리뷰 칸은 전체가 14px 들여써져 있어서, 리뷰가 없을 때 나오는 안내 문장도 같이 들여쓴다 */
 .bs-reviews .bs-status.left { padding-left: 14px; }
@@ -265,6 +264,21 @@
 .bs-review-meta { margin-top: 4px; display: flex; align-items: center; gap: 10px; }
 .bs-review-meta time { font-size: 11px; color: #aaa; }
 .bs-review-list p { margin-top: 6px; font-size: 14px; line-height: 1.6; color: #555; word-break: break-all; white-space: pre-line; } /* 줄바꿈을 그대로 보여준다 */
+/* 내 리뷰 오른쪽의 케밥(⋮) 버튼과 수정 / 삭제 메뉴. 맨 아래 리뷰여도 잘리지 않게 메뉴는 버튼 왼쪽에 띄운다 */
+.bs-review-kebab { position: relative; flex: none; margin-left: auto; }
+.bs-review-kebab .dots {
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+.bs-review-kebab .dots:hover, .bs-review-kebab .dots[aria-expanded="true"] { background: #f1f1f1; }
+.bs-review-kebab .dots i { width: 4px; height: 4px; border-radius: 50%; background: #777; }
+.bs-review-kebab .menu {
+  position: absolute; top: 0; right: calc(100% + 6px); z-index: 1; width: 84px; overflow: hidden;
+  background: #fff; border: 1px solid #fbe7e2; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+.bs-review-kebab .menu button { display: block; width: 100%; height: 34px; padding: 0; border: 0; background: none; font-size: 14px; }
+.bs-review-kebab .menu button + button { border-top: 1px solid #fbe7e2; }
+.bs-review-kebab .menu button:hover { background: #f1f1f1; }
 
 /* ───────── 5·6. 친구 초대 / 7. 공동서재 ───────── */
 .bs-co-cover {
