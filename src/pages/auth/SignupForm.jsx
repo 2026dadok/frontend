@@ -63,7 +63,7 @@ const SignupForm = ({ onNext, onFindAccount, onBack }) => {
         <LineInput placeholder="나의 이름" value={nickname} onChange={setNickname} />
         <LineInput placeholder="아이디" value={loginId} onChange={setLoginId} />
         <LineInput
-          placeholder="비밀번호 (8~50자)"
+          placeholder="비밀번호 (8~50자, 특수문자 포함)"
           type="password"
           maxLength={PASSWORD_MAX}
           value={password}

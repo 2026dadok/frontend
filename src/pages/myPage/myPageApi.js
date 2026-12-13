@@ -91,7 +91,7 @@ export const fetchEditPage = async () => {
 export const saveEditInfo = async ({ name, birthdate, goalTime, password, currentPassword }) => {
   const body = { name, birthdate, goal_time: goalTime }; // 이메일은 바꿀 수 없어서 보내지 않는다
   if (password) {
-    if (passwordRuleError(password)) return { ok: false, message: passwordRuleError(password) }; // 8~50자가 아니면 백엔드로 보내지 않는다
+    if (passwordRuleError(password)) return { ok: false, message: passwordRuleError(password) }; // 규칙(8~50자, 공백 없음, 특수문자 포함)에 어긋나면 백엔드로 보내지 않는다
     body.current_password = currentPassword;
     body.new_password = password;
   }

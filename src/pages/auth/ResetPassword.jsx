@@ -69,7 +69,7 @@ const ResetPassword = ({ onBackToLogin }) => {
     return (
       <div className="fa-step">
         <p className="fa-subtitle">비밀번호 재설정</p>
-        <LineInput placeholder="비밀번호 (8~50자)" type="password" maxLength={PASSWORD_MAX} value={newPassword} onChange={setNewPassword} />
+        <LineInput placeholder="비밀번호 (8~50자, 특수문자 포함)" type="password" maxLength={PASSWORD_MAX} value={newPassword} onChange={setNewPassword} />
         <LineInput placeholder="비밀번호 확인" type="password" maxLength={PASSWORD_MAX} value={newPasswordConfirm} onChange={setNewPasswordConfirm} />
         <button type="button" className="fa-submit" onClick={handleResetPassword}>
           비밀번호 변경

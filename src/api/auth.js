@@ -102,6 +102,8 @@ export const PASSWORD_MAX = 50;
 export const passwordRuleError = (pw) => {
   if (/\s/.test(pw)) return "비밀번호에는 공백을 쓸 수 없어요.";
   if (pw.length < PASSWORD_MIN || pw.length > PASSWORD_MAX) return `비밀번호는 ${PASSWORD_MIN}~${PASSWORD_MAX}자로 입력해주세요.`;
+  // 특수문자: 키보드의 기호(!@#$%^&* 등). 한글은 특수문자로 치지 않는다
+  if (!/[!-/:-@[-`{-~]/.test(pw)) return "비밀번호에 특수문자(!@#$% 등)를 1개 이상 넣어주세요.";
   return "";
 };
 
