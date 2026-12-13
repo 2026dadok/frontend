@@ -5,6 +5,7 @@ import { isLoggedIn } from "../../api/client";
 import { getMyLibrary, syncMyLibrary } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { QuoteAddModal, QuoteDetailModal, QuoteEditModal } from "./QuoteModals";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { addQuote, formatFull, formatShort, getQuotes, removeQuote, syncQuotes, toggleFavorite, updateQuote } from "./quoteStore";
 import "../bookSearch/BookSearch.css"; // 알림창(.bs-toast)과 오른쪽 위 XP(.bs-xp) 모양을 같이 쓴다
 import "./Quote.css";
@@ -133,7 +134,9 @@ const Quote = () => {
   const handleDelete = async (quote) => {
     setMenuId(null);
     if (!window.confirm("이 인용구를 삭제할까요?")) return;
+    const done = showLoadingToast("인용구를 지우는 중...");
     const result = await removeQuote(quote.id); // 서버가 삭제를 받아줘야 지워진다
+    await done();
     if (result === "removed") {
       setVersion((v) => v + 1);
       showToast("삭제했어요.");

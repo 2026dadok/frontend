@@ -13,6 +13,8 @@ import { recordReadPages } from "../review/reviewExtras";
 import { AskMascot } from "../../components/Mascots";
 import { clearPendingRead, markPendingRead, savePendingRead } from "./pendingRead";
 import { isLoggedIn } from "../../api/client";
+import XpToast from "../../components/xpToast/XpToast";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import moleImg from "../../images/dokddage.png";
 import "../bookSearch/BookSearch.css"; // .bs 버튼·알림 스타일을 같이 쓴다
 import "../quote/Quote.css"; // 인용구 쓰기 팝업
@@ -158,7 +160,7 @@ const Timer = () => {
     return next;
   };
 
-  // 오늘은 여기까지: 읽은 시간·쪽수를 저장하고 감상문 쓰기로 간다
+  // 마무리 하기: 읽은 시간·쪽수를 저장하고 감상문 쓰기로 간다
   const finish = async () => {
     const readPage = Number(page);
     const total = Number(book.totalPage) || null;
@@ -177,9 +179,11 @@ const Timer = () => {
       return;
     }
     setSaving(true);
+    const done = showLoadingToast("읽은 기록을 남기는 중...");
     // 읽은 시간·쪽수는 서버의 책 번호로 저장한다. 서재에 없는 책(책 검색의 '바로 읽기')이면 먼저 나의 서재에 담는다
     const target = await ensureOnShelf();
     if (!target) {
+      await done();
       setSaving(false);
       showToast("나의 서재에 담지 못해서 기록을 저장할 수 없어요. 잠시 후 다시 시도해주세요.");
       return;
@@ -197,6 +201,7 @@ const Timer = () => {
         return ok;
       }),
     ]);
+    await done();
     setSaving(false);
     if (!isLoggedIn()) return; // 로그인 만료: 보관한 기록은 다시 로그인한 뒤 보낸다
     clearPendingRead();
@@ -319,7 +324,7 @@ const Timer = () => {
             if (!saving) finish();
           }}
         >
-          <p className="tm-question big">좋아요! 그럼 오늘 어디까지 읽으셨나요?</p>
+          <p className="tm-question big">좋아요! 그럼 이번엔 어디까지 읽으셨나요?</p>
           <input
             type="number"
             min="1"
@@ -331,9 +336,7 @@ const Timer = () => {
             onChange={(e) => setPage(e.target.value)}
           />
           <div className="tm-buttons">
-            <button type="submit" className="long" disabled={saving}>
-              {saving ? "저장 중…" : "오늘은 여기까지"}
-            </button>
+            <button type="submit" disabled={saving}>마무리 하기</button>
           </div>
         </form>
       );
@@ -376,6 +379,7 @@ const Timer = () => {
   return (
     <div className="bs tm">
       <Toast message={toast} />
+      <XpToast />
       <div className="tm-stage" style={{ "--s": scale }}>
         {book && (
           <button type="button" className="tm-note" aria-label="인용구 노트 쓰기" onClick={() => setQuoteOpen(true)}>

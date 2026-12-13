@@ -10,6 +10,7 @@ import { Toast, XpTotal } from "../bookSearch/parts";
 import { CommentaryDetailModal, CommentaryWriteModal } from "./ReviewModals";
 import { attachReadPages, clearDraft, countDays, pageRangeOf, recordReadPages } from "./reviewExtras";
 import { saveReadPages } from "../timer/timerApi";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { formatDate } from "./format";
 import mascotImg from "../../images/mascot.png";
 import "../bookSearch/BookSearch.css"; // 알림창(.bs-toast)과 오른쪽 위 XP(.bs-xp) 모양을 같이 쓴다
@@ -187,10 +188,12 @@ const Review = () => {
   // pages: 쓰기 창에서 받은 오늘 읽은 쪽수 { from, to } (타이머로 이미 저장했으면 null)
   const submitCommentary = async (content, pages) => {
     setSaving(true);
+    const done = showLoadingToast("감상문을 적어내는 중...");
     if (pages) {
       // 읽은 쪽수를 먼저 서버(진행도)에 저장한다. 지난번과 같은 쪽이면 저장할 것이 없다
       const last = Number(book.readPage) || 0;
       if (pages.to > last && !(await saveReadPages(book, pages.to))) {
+        await done();
         setSaving(false);
         showToast("읽은 쪽수를 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
         return;
@@ -203,6 +206,7 @@ const Review = () => {
       }
     }
     const result = await addCommentary(book, writeDay, content);
+    await done();
     setSaving(false);
     if (result === "duplicate") {
       showToast("오늘의 감상문은 이미 작성했어요.");

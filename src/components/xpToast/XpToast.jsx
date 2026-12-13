@@ -11,9 +11,15 @@ const XpToast = () => {
 
   useEffect(() => {
     const unsubscribe = subscribeXpToast((next) => {
+      // 로딩 팝업 닫기: 그 사이 다른 알림이 떴으면 그 알림은 그대로 둔다
+      if (next.hide) {
+        setToast((current) => (current?.key === next.hide ? null : current));
+        return;
+      }
       clearTimeout(timer.current);
       setToast(next);
-      timer.current = setTimeout(() => setToast(null), SHOW_MS);
+      // 로딩 팝업은 일이 끝나서 닫을 때까지 남겨 둔다
+      if (!next.loading) timer.current = setTimeout(() => setToast(null), SHOW_MS);
     });
     return () => {
       unsubscribe();
@@ -23,7 +29,7 @@ const XpToast = () => {
 
   if (!toast) return null;
   return (
-    <div className="xp-toast" role="status" key={toast.key}>
+    <div className={`xp-toast ${toast.loading ? "loading" : ""}`} role="status" aria-busy={toast.loading || undefined} key={toast.key}>
       <i style={{ maskImage: `url(${xpIcon})`, WebkitMaskImage: `url(${xpIcon})` }} aria-hidden="true" />
       <p>
         {toast.title}

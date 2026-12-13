@@ -5,6 +5,7 @@ import { PATHS } from "../../routes";
 import { getSidebarWidth } from "../../hooks/uiScale";
 import useFitScale from "../../hooks/useFitScale";
 import useToast from "../../hooks/useToast";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { SearchBar, Toast, XpTotal } from "../bookSearch/parts";
 import { getMyLibrary, getSharedLibrary, removeFromMyLibrary, syncMyLibrary, syncSharedLibrary } from "../bookSearch/bookStore";
 import ReadingCalendar from "./ReadingCalendar";
@@ -185,7 +186,9 @@ const Library = () => {
   const deleteBook = async (book) => {
     setMenuId(null);
     if (!window.confirm(`'${book.title}'을(를) 나의 서재에서 삭제할까요?`)) return;
+    const done = showLoadingToast("책을 서고에서 빼내는 중...");
     const result = await removeFromMyLibrary(book.id);
+    await done();
     if (result === "removed") {
       setVersion((v) => v + 1);
       setPage(0);
