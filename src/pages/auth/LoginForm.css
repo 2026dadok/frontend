@@ -38,13 +38,33 @@
 .login-form .line-input::placeholder { color: #8a8a8a; }
 .login-form .line-input:focus { border-bottom-color: #333; }
 
+/* 자동 로그인: 비밀번호 칸 바로 아래. 위 여백 14 + 높이 18 + 아래 링크 여백 21 = 53 이라 아래 칸 위치는 그대로다 */
+.login-auto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  height: 18px;
+  margin: 14px 0 0 41px;
+  font-size: 12px;
+  color: #333;
+  cursor: pointer;
+}
+.login-auto input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #3fbf82;
+  cursor: pointer;
+}
+
 /* 아래 링크 두 개: 양 끝으로 벌리고, 입력칸 밑줄의 왼쪽·오른쪽 끝에 맞춘다 */
 .login-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: 362px;
-  margin: 53px 0 0 41px;
+  margin: 21px 0 0 41px;
 }
 .login-footer .signup-link,
 .login-footer .find-account {

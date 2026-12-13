@@ -89,13 +89,19 @@
 }
 
 /* ───────── 1. 베스트셀러 목록 ───────── */
-.bs-sort { position: absolute; left: 122px; top: 126px; z-index: 3; }
-.bs-sort select {
-  appearance: none; -webkit-appearance: none;
-  height: 32px; width: 142px; padding: 0 32px 0 22px;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 14px;
-  border: 1px solid #f1e3df; border-radius: 16px; font-size: 14px; color: #333;
+/* 장르 선택 줄: 책 줄(196px ~ 1114px) 가운데에 알약 버튼을 한 줄로 놓는다. 고른 장르는 초록 (아래 쪽 번호와 같은 색) */
+.bs-genres {
+  position: absolute; left: 155px; width: 1000px; top: 124px; z-index: 3;
+  display: flex; justify-content: center; gap: 6px;
 }
+.bs-genres button {
+  flex: none; height: 34px; padding: 0 14px;
+  background: #fff; border: 1px solid #fbe7e2; border-radius: 17px;
+  font-size: 14px; color: #666; white-space: nowrap; transition: background 0.15s, color 0.15s;
+}
+.bs-genres button:hover:not(.on) { background: #fbe7e2; color: #333; }
+.bs-genres button.on { background: #5fd496; border-color: #5fd496; color: #fff; font-weight: 600; cursor: default; }
+.bs-genres button:focus-visible { outline: 2px solid #5fd496; outline-offset: 2px; }
 
 .bs-list-scroll { position: absolute; left: 0; right: 0; top: 176px; bottom: 0; overflow-y: auto; }
 
@@ -118,7 +124,7 @@
   padding: 6px 0 0 196px;
 }
 .bs-grid-book {
-  width: 186px; padding: 0; border: 0; background: none; border-radius: 6px;
+  width: 186px; padding: 0; border: 0; background: none; border-radius: var(--book-radius);
   display: flex; flex-direction: column; align-items: stretch; text-align: left;
   transition: transform 0.15s;
 }
@@ -127,26 +133,18 @@
 .bs-grid-title { margin-top: 12px; font-size: 15px; font-weight: 500; line-height: 1.4; color: #333; }
 .bs-grid-author { margin-top: 2px; font-size: 13px; line-height: 1.4; color: #999; }
 .bs-grid-book:hover { transform: translateY(-4px); }
-/* 책 목록 왼쪽 빈 곳(책은 196px 부터 시작)의 독따지 (스크롤해도 제자리).
+/* 책 목록 오른쪽 빈 곳(책 4권은 1114px 에서 끝난다)의 독따지 (스크롤해도 제자리).
    v.png 는 960x1280 중 (63,62)~(491,597)에만 그림이 있어서 그 부분만 잘라 보여준다. 퍼센트는 그림 부분 폭(428px) 기준 */
 .bs-list-mascot {
-  /* 빈 곳 = 사이드바 끝 ~ 첫 책(196px). 창이 넓으면 1419px 판이 가운데로 가서 왼쪽에 --gap 만큼 더 빈다.
-     그 빈 곳의 가운데에 놓는다 (판 기준 좌표라 --gap 만큼 왼쪽으로 나간다) */
+  /* 빈 곳 = 1114px ~ 화면 오른쪽 끝(판 1419px + --gap). 창이 넓으면 1419px 판이 가운데로 가서 오른쪽에 --gap 만큼 더 빈다.
+     그 빈 곳의 가운데에 놓는다 */
   --gap: max(0px, ((100vw - var(--sb)) / var(--s, 1) - 1419px) / 2);
-  position: absolute; left: calc((196px - var(--gap)) / 2 - 85px); bottom: 40px; z-index: 2;
+  position: absolute; left: calc((1114px + 1419px + var(--gap)) / 2 - 85px); bottom: 40px; z-index: 2;
   width: 170px; aspect-ratio: 428 / 535; overflow: hidden; pointer-events: none;
 }
 .bs-list-mascot img { display: block; max-width: none; width: 224.3%; margin: -14.49% 0 0 -14.72%; }
-/* 책 목록 오른쪽 빈 곳(책 4권은 1114px 에서 끝난다)의 그림. 빈 곳 = 1114px ~ 화면 오른쪽 끝(판 1419px + --gap).
-   da-question.png 는 960x1280 중 (534,83)~(872,541)에만 그림이 있어서 그 부분만 잘라 보여준다. 퍼센트는 그림 부분 폭(339px) 기준 */
-.bs-list-ask {
-  --gap: max(0px, ((100vw - var(--sb)) / var(--s, 1) - 1419px) / 2);
-  position: absolute; left: calc((1114px + 1419px + var(--gap)) / 2 - 100px); bottom: 40px; z-index: 2;
-  width: 200px; aspect-ratio: 339 / 459; overflow: hidden; pointer-events: none;
-}
-.bs-list-ask img { display: block; max-width: none; width: 283.19%; margin: -24.48% 0 0 -157.52%; }
 .bs-grid-book img {
-  width: 100%; height: 272px; flex: none; display: block; object-fit: cover; border-radius: 6px;
+  width: 100%; height: 272px; flex: none; display: block; object-fit: cover; border-radius: var(--book-radius);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
 }
 
@@ -161,7 +159,7 @@
   cursor: pointer; outline: none;
 }
 .bs-result:hover, .bs-result:focus-visible { border-color: #f5cfc6; }
-.bs-result-cover { flex: none; width: 186px; height: 273px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.bs-result-cover { flex: none; width: 186px; height: 273px; object-fit: cover; border-radius: var(--book-radius); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
 .bs-result-body { flex: 1; min-width: 0; padding-top: 6px; }
 .bs-result-body h3 { font-size: 23px; font-weight: 500; line-height: 1.35; word-break: keep-all; }
 .bs-result-intro {
@@ -188,7 +186,7 @@
   background: #fff; border: 1px solid #fbe7e2; border-radius: 26px;
   box-shadow: 0 2px 10px rgba(240, 190, 180, 0.12);
 }
-.bs-cover-card img { width: 270px; height: 400px; object-fit: cover; border-radius: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16); }
+.bs-cover-card img { width: 270px; height: 400px; object-fit: cover; border-radius: var(--book-radius); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16); }
 /* 나의 서재에 담긴 책: 표지 아래 읽은 만큼 막대 + % (피그마 '나의 서재에 추가된 책') */
 .bs-read-progress { margin: 25px 0 3px -7px; display: flex; align-items: center; gap: 15px; }
 .bs-read-progress .track {
@@ -231,8 +229,8 @@
 
 .bs-others { margin-top: 22px; padding-top: 26px; border-top: 1px solid #e4e4e4; }
 .bs-others-row { display: flex; gap: 51px; margin-top: 22px; padding-left: 10px; }
-.bs-others-row button { width: 144px; height: 220px; padding: 0; border: 0; background: none; border-radius: 4px; }
-.bs-others-row img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.bs-others-row button { width: 144px; height: 220px; padding: 0; border: 0; background: none; border-radius: var(--book-radius); }
+.bs-others-row img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: var(--book-radius); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
 .bs-others-row button:hover { transform: translateY(-3px); }
 
 .bs-reviews { margin-top: 30px; padding-top: 24px; border-top: 1px solid #e4e4e4; }
@@ -283,7 +281,7 @@
 /* ───────── 5·6. 친구 초대 / 7. 공동서재 ───────── */
 .bs-co-cover {
   position: absolute; left: 114px; top: 173px; width: 436px; height: 648px;
-  object-fit: cover; border-radius: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  object-fit: cover; border-radius: var(--book-radius); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
 }
 .bs-co-right { position: absolute; left: 653px; top: 172px; width: 640px; }
 .bs-co-day { font-size: 18px; font-weight: 500; color: #444; }
@@ -326,11 +324,11 @@
 .bs-co-right.wide .bs-pill-btn.wide { margin-left: 53px; }
 
 /* ───────── 불러오는 동안의 스켈레톤 (핑크, global.css 의 .skel) ───────── */
-.bs-skel-cover { display: block; width: 100%; height: 272px; border-radius: 6px; }
+.bs-skel-cover { display: block; width: 100%; height: 272px; border-radius: var(--book-radius); }
 .bs-skel-title { margin-top: 14px; width: 80%; height: 15px; }
 .bs-skel-author { margin-top: 8px; width: 45%; height: 13px; }
 .bs-skel-heading { width: 70%; height: 24px; margin-top: 4px; }
 .bs-skel-text { width: 95%; height: 15px; margin-top: 18px; }
 .bs-skel-text.short { width: 60%; }
 .bs-skel-pill { display: block; width: 147px; height: 56px; border-radius: 18px; }
-.bs-skel-other { flex: none; width: 144px; height: 220px; border-radius: 4px; }
+.bs-skel-other { flex: none; width: 144px; height: 220px; border-radius: var(--book-radius); }

@@ -5,7 +5,7 @@ import useToast from "../../hooks/useToast";
 import GoalTimeInput from "../../components/goalTime/GoalTimeInput";
 import { normalizeGoalTime } from "../../components/goalTime/goalTime";
 import { Toast } from "../bookSearch/parts";
-import { addToMyLibrary, findInMyLibrary, updateShelfBook } from "../bookSearch/bookStore";
+import { addToMyLibrary, findInMyLibrary, updateReadPage } from "../bookSearch/bookStore";
 import { QuoteAddModal } from "../quote/QuoteModals";
 import { addQuote } from "../quote/quoteStore";
 import { addStudyTime, fetchGoalTime, saveReadPages } from "./timerApi";
@@ -13,6 +13,8 @@ import { recordReadPages } from "../review/reviewExtras";
 import { AskMascot } from "../../components/Mascots";
 import { clearPendingRead, markPendingRead, savePendingRead } from "./pendingRead";
 import { isLoggedIn } from "../../api/client";
+import XpToast from "../../components/xpToast/XpToast";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import moleImg from "../../images/dokddage.png";
 import "../bookSearch/BookSearch.css"; // .bs 버튼·알림 스타일을 같이 쓴다
 import "../quote/Quote.css"; // 인용구 쓰기 팝업
@@ -158,7 +160,7 @@ const Timer = () => {
     return next;
   };
 
-  // 오늘은 여기까지: 읽은 시간·쪽수를 저장하고 감상문 쓰기로 간다
+  // 마무리 하기: 읽은 시간·쪽수를 저장하고 감상문 쓰기로 간다
   const finish = async () => {
     const readPage = Number(page);
     const total = Number(book.totalPage) || null;
@@ -177,9 +179,11 @@ const Timer = () => {
       return;
     }
     setSaving(true);
+    const done = showLoadingToast("읽은 기록을 남기는 중...");
     // 읽은 시간·쪽수는 서버의 책 번호로 저장한다. 서재에 없는 책(책 검색의 '바로 읽기')이면 먼저 나의 서재에 담는다
     const target = await ensureOnShelf();
     if (!target) {
+      await done();
       setSaving(false);
       showToast("나의 서재에 담지 못해서 기록을 저장할 수 없어요. 잠시 후 다시 시도해주세요.");
       return;
@@ -197,6 +201,7 @@ const Timer = () => {
         return ok;
       }),
     ]);
+    await done();
     setSaving(false);
     if (!isLoggedIn()) return; // 로그인 만료: 보관한 기록은 다시 로그인한 뒤 보낸다
     clearPendingRead();
@@ -207,17 +212,19 @@ const Timer = () => {
     // 하나만 실패하면 다시 저장하면 다른 쪽이 중복되므로, 알리고 넘어간다
     if (!timeSaved) alert("읽은 쪽수는 저장했지만 읽은 시간은 저장하지 못했어요.");
     if (!pagesSaved) alert("읽은 시간은 저장했지만 쪽수는 저장하지 못했어요.");
-    // 감상문 카드에 "몇 쪽부터 몇 쪽까지" 보여주려고 기록해 둔다 (지난번 쪽수 다음 ~ 오늘 쪽수)
-    const lastPage = findInMyLibrary(target)?.readPage ?? target.readPage ?? 0;
+    // 감상문 카드에 "몇 쪽부터 몇 쪽까지" 보여주려고 기록해 둔다 (지난번에 멈춘 쪽 ~ 오늘 쪽수)
+    // 공동서재 책은 같은 책이 나의 서재에 있어도 공동서재의 읽은 쪽을 쓴다
+    const mine = Number.isInteger(target.jointId) ? null : findInMyLibrary(target);
+    const lastPage = mine?.readPage ?? target.readPage ?? 0;
     recordReadPages(target, lastPage, readPage);
-    updateShelfBook(target.id, { readPage });
+    updateReadPage(target, readPage);
     // AI 감상문: 나의 서재 책은 내 서재 칸 번호(lib_book_id)가 있어야 하고, 공동서재 책은 공동서재 번호로 만든다.
     // 둘 다 없으면 바로 쓰기 창으로
     if (!Number.isInteger(target.jointId) && !Number.isInteger(target.libBookId)) {
-      navigate(`${PATHS.review}?write=1`, { state: { book: target } });
+      navigate(`${PATHS.review}?write=1`, { state: { book: { ...target, readPage } } });
       return;
     }
-    setSavedBook(target);
+    setSavedBook({ ...target, readPage });
     setStep("howRecord");
   };
 
@@ -317,7 +324,7 @@ const Timer = () => {
             if (!saving) finish();
           }}
         >
-          <p className="tm-question big">좋아요! 그럼 오늘 어디까지 읽으셨나요?</p>
+          <p className="tm-question big">좋아요! 그럼 이번엔 어디까지 읽으셨나요?</p>
           <input
             type="number"
             min="1"
@@ -329,9 +336,7 @@ const Timer = () => {
             onChange={(e) => setPage(e.target.value)}
           />
           <div className="tm-buttons">
-            <button type="submit" className="long" disabled={saving}>
-              {saving ? "저장 중…" : "오늘은 여기까지"}
-            </button>
+            <button type="submit" disabled={saving}>마무리 하기</button>
           </div>
         </form>
       );
@@ -374,6 +379,7 @@ const Timer = () => {
   return (
     <div className="bs tm">
       <Toast message={toast} />
+      <XpToast />
       <div className="tm-stage" style={{ "--s": scale }}>
         {book && (
           <button type="button" className="tm-note" aria-label="인용구 노트 쓰기" onClick={() => setQuoteOpen(true)}>

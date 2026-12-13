@@ -214,6 +214,23 @@ export const updateShelfBook = (bookId, patch) => {
   });
 };
 
+// 읽은 쪽수를 사본에 고친다. 같은 책이 나의 서재와 공동서재에 같이 있어도 읽은 쪽은 따로라서 해당하는 쪽만 고친다
+export const updateReadPage = (book, readPage) => {
+  const joint = Number.isInteger(book?.jointId);
+  const key = joint ? KEYS.sharedLibrary : KEYS.myLibrary;
+  const same = (b) => (joint ? b.jointId === book.jointId : b.id === book.id);
+  write(key, read(key, []).map((b) => (same(b) ? { ...b, readPage } : b)));
+};
+
+// 이 책의 진행도를 서버에서 새로 받는다 (다른 화면에서 넘겨받은 책은 읽은 쪽이 옛날 값일 수 있다). 못 찾으면 null
+export const syncProgress = async (book) => {
+  const joint = Number.isInteger(book?.jointId);
+  if (!joint && !Number.isInteger(book?.serverBookId)) return null;
+  const list = joint ? await syncSharedLibrary() : await syncMyLibrary();
+  const found = list.find((b) => (joint ? b.jointId === book.jointId : b.serverBookId === book.serverBookId));
+  return found ? { readPage: found.readPage, totalPage: found.totalPage, completed: found.completed } : null;
+};
+
 // 나의 서재에서 책을 삭제한다. "removed" | "error"
 // 삭제는 DB에 반영되어야 하므로 백엔드(DELETE /library/books)가 성공했을 때만 지운다.
 // 서버가 실패하거나 아직 없으면 책은 그대로 남는다.
@@ -327,20 +344,24 @@ export const syncCommentaries = async (book, who = "me") => {
   if (!isLoggedIn() || !Number.isInteger(book?.serverBookId)) return getCommentaries(book);
   const { ok, data } = await requestServer("GET", `/bookstore/feeling_page?bookID=${book.serverBookId}`);
   if (!ok) return getCommentaries(book);
-  const list = listOf(data, "feelings")
+  // 일차 = 감상문을 쓴 날짜의 순서. 서버의 day 는 쓴 순서라서 같은 날에 두 번 쓰면 2일차가 되므로 쓰지 않는다
+  const rows = listOf(data, "feelings")
     .map((f) => ({
-      day: toInt(f.day) ?? 1,
       content: f.feeling_content ?? "",
       date: f.date ?? new Date().toISOString(),
       serverId: toInt(f.feeling_id),
     }))
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+  const dates = [...new Set(rows.map((r) => new Date(r.date).toDateString()))];
+  const list = rows
+    .map((r) => ({ ...r, day: dates.indexOf(new Date(r.date).toDateString()) + 1 }))
     .sort((a, b) => b.day - a.day);
   write(KEYS.commentaries, { ...read(KEYS.commentaries, {}), [commentaryKey(book)]: list });
   return list;
 };
 
 // 감상문을 쓴다. 백엔드(POST /bookstore/feelings { bookId, feeling_content } → feeling_id)가 받아줬을 때만 저장한다.
-// 서버의 책 번호(serverBookId)를 모르는 책은 보낼 수 없어서 "error". "saved" | "duplicate" | "error"
+// 서버의 책 번호(serverBookId)를 모르는 책은 보낼 수 없어서 "error". "saved" | "duplicate" | "ended" | "error"
 export const addCommentary = async (book, day, content) => {
   let ok;
   let status;
@@ -351,7 +372,8 @@ export const addCommentary = async (book, day, content) => {
     if (!Number.isInteger(book.serverBookId)) return "error";
     ({ ok, status, data } = await requestServer("POST", "/bookstore/feelings", { bookId: book.serverBookId, feeling_content: content }));
   }
-  if (status === 409) return "duplicate"; // 공동서재 감상문은 하루 한 번
+  // 409: 공동서재 감상문은 하루 한 번 / 끝난 공동서재에는 더 쓸 수 없다
+  if (status === 409) return /종료/.test(String(data?.message ?? "")) ? "ended" : "duplicate";
   if (!ok) return "error";
   notifyAchievements(data?.new_achievements);
   const key = commentaryKey(book);

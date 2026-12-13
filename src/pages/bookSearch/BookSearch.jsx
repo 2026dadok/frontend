@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { PATHS } from "../../routes";
 import { isLoggedIn } from "../../api/client";
@@ -12,6 +12,7 @@ import BookDetail from "./BookDetail";
 import CoInvite from "./CoInvite";
 import useFitScale from "../../hooks/useFitScale";
 import useToast from "../../hooks/useToast";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import backIcon from "../../images/back.png";
 import "./BookSearch.css";
 
@@ -103,8 +104,15 @@ const BookSearch = () => {
     go({ view: "detail" }, { book: b });
   };
 
+  // 서재에 담는 동안은 위에 "옮기는 중" 팝업을 띄우고, 같은 버튼을 또 눌러도 다시 보내지 않는다
+  const addingRef = useRef(false);
   const addMine = async (b) => {
+    if (addingRef.current) return;
+    addingRef.current = true;
+    const done = isLoggedIn() ? showLoadingToast("책을 나의 서재로 옮기는 중...") : null;
     const result = await addToMyLibrary(b);
+    await done?.();
+    addingRef.current = false;
     if (result === "added" || result === "exists") refreshShelves(); // 담았으면 버튼을 숨긴다
     if (result === "added") showToast("나의 서재에 추가되었어요.");
     else if (result === "exists") showToast("이미 나의 서재에 있는 책이에요.");
@@ -129,7 +137,9 @@ const BookSearch = () => {
       return;
     }
     setStarting(true);
+    const done = showLoadingToast("책을 공동 서재로 옮기는 중...");
     const { ok, status } = await requestCoReading(id, name, { ...book, ...findInMyLibrary(book) });
+    await done();
     setStarting(false);
     if (!ok) {
       const message = {

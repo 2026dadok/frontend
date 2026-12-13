@@ -5,6 +5,7 @@ import { PATHS } from "../../routes";
 import { getSidebarWidth } from "../../hooks/uiScale";
 import useFitScale from "../../hooks/useFitScale";
 import useToast from "../../hooks/useToast";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { SearchBar, Toast, XpTotal } from "../bookSearch/parts";
 import { getMyLibrary, getSharedLibrary, removeFromMyLibrary, syncMyLibrary, syncSharedLibrary } from "../bookSearch/bookStore";
 import ReadingCalendar from "./ReadingCalendar";
@@ -22,9 +23,8 @@ const SHELF_RIGHT = 112;
 const ARROW_SPACE = 19 + 41; // 화살표 하나와 카드 가장자리 사이 여백 (양쪽 같게)
 const MIN_BOOK_PAD = 36; // 화살표와 첫 책 사이 최소 여백
 const SHELF_SIDE_SPACE = ARROW_SPACE * 2 + MIN_BOOK_PAD; // 서재 카드 안 양쪽의 화살표·여백
-const BOOK_W = 169;
-const BOOK_GAP = 37;
-const ADD_W = 183; // + 칸은 책보다 14px 넓다 (Library.css .lib-add)
+const BOOK_W = 180;
+const BOOK_GAP = 32;
 const ALL = "전체";
 
 const ICONS = {
@@ -116,8 +116,6 @@ const Library = () => {
   const lastPage = Math.max(0, Math.ceil(items.length / slotsPerPage) - 1);
   const currentPage = Math.min(page, lastPage); // 창이 넓어져 한 화면에 더 들어가면 마지막 쪽을 넘지 않게
   const pageItems = items.slice(currentPage * slotsPerPage, (currentPage + 1) * slotsPerPage);
-  // 이 쪽이 꽉 찼고 + 칸이 들어 있으면 그만큼 줄이 넓다
-  const rowW = fullRowW + (pageItems.length === slotsPerPage && pageItems.includes(null) ? ADD_W - BOOK_W : 0);
 
   // 메뉴/드롭다운 밖을 누르거나 Esc 를 누르면 닫는다
   useEffect(() => {
@@ -188,7 +186,9 @@ const Library = () => {
   const deleteBook = async (book) => {
     setMenuId(null);
     if (!window.confirm(`'${book.title}'을(를) 나의 서재에서 삭제할까요?`)) return;
+    const done = showLoadingToast("책을 서고에서 빼내는 중...");
     const result = await removeFromMyLibrary(book.id);
+    await done();
     if (result === "removed") {
       setVersion((v) => v + 1);
       setPage(0);
@@ -249,11 +249,12 @@ const Library = () => {
               <div
                 className="lib-books"
                 // 화살표가 있으면 화살표 사이에서, 한 쪽짜리(화살표 없음)면 카드 전체에서 양쪽 여백을 같게
-                style={{ paddingLeft: (lastPage === 0 ? shelfInnerW - rowW : shelfInnerW - ARROW_SPACE * 2 - rowW) / 2 }}
+                style={{ paddingLeft: (lastPage === 0 ? shelfInnerW - fullRowW : shelfInnerW - ARROW_SPACE * 2 - fullRowW) / 2 }}
               >
                 {pageItems.map((book, i) =>
                   book ? (
-                    <div key={menuKey(book)} className={`lib-book-wrap ${i >= 3 ? "flip" : ""}`}>
+                    // 메뉴는 책 오른쪽에 연다. 맨 오른쪽 칸만 화면 밖으로 나가지 않게 왼쪽에 연다
+                    <div key={menuKey(book)} className={`lib-book-wrap ${slotsPerPage > 1 && i === slotsPerPage - 1 ? "flip" : ""}`}>
                       <button
                         type="button"
                         className={`lib-book ${menuId === menuKey(book) ? "selected" : ""}`}

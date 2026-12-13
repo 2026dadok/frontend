@@ -1,0 +1,23 @@
+.achievement-overlay {
+  position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.28);
+}
+.achievement-card {
+  width: 320px; padding: 28px 24px 22px; display: flex; flex-direction: column; align-items: center;
+  background: #fff; border-radius: 24px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18); text-align: center;
+  animation: achievement-in 0.2s ease-out;
+}
+.achievement-card img { width: 52px; height: 52px; object-fit: contain; }
+.achievement-card h2 { margin-top: 14px; font-size: 19px; font-weight: 600; color: #222; }
+.achievement-card ul { margin-top: 12px; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.achievement-card li { padding: 5px 14px; border-radius: 14px; background: #e8f8ee; color: #3f9d6c; font-size: 14px; font-weight: 600; }
+.achievement-card button {
+  margin-top: 22px; width: 100%; height: 40px; border: 0; border-radius: 20px; background: #5fd496;
+  color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.achievement-card button:hover { background: #4fc586; }
+
+@keyframes achievement-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}

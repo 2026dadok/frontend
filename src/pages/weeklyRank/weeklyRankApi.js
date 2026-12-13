@@ -1,6 +1,6 @@
 // 주간 경쟁 화면에서 쓰는 데이터.
 // GET /main/week_competition → { tier, competitors_books, my_rank, ranking, reading_book, last_week_result }
-//   순위 한 줄: { rank(0분이면 null), nickname, title, profile_image, total_seconds, minutes, is_me }
+//   순위 한 줄: { rank(0분이면 null → 화면에서는 목록 순서를 순위로 쓴다), nickname, title, profile_image, total_seconds, minutes, is_me }
 //   지난주 결과: { rank, gained_xp }
 // competitors_books·reading_book 은 { book_id, title, author, cover_url, isbn, total_page (+ read_page, percent) }. 표지가 없으면 YES24 에서 찾는다.
 
@@ -13,8 +13,9 @@ const COMPETITOR_BOOKS_MAX = 5;
 const toNumber = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
 
 // 순위 한 줄: { rank, name, title, minutes, image, me }
-const toRanker = (raw, me = false) => ({
-  rank: toNumber(raw?.rank) || null, // 0 이나 값 없음은 "-위"
+// place = 순위 목록에서의 차례(1부터). 안 읽은 사람(rank 없음)도 읽은 사람 다음 번호를 받는다
+const toRanker = (raw, place, me = false) => ({
+  rank: toNumber(raw?.rank) || place,
   name: raw?.nickname ?? "",
   title: raw?.title ?? "", // 이름 앞에 붙는 업적 (마이페이지에서 사용 중인 업적, 예: 스테디셀러)
   minutes: toNumber(raw?.minutes) ?? 0,
@@ -67,6 +68,9 @@ const loadReadingBook = async (raw) => {
   };
 };
 
+// 순위 한 줄의 사람이 이번 주에 책을 읽었는지
+const hasRead = (raw) => Number(raw?.total_seconds ?? raw?.minutes) > 0;
+
 // 지난주 결과: { rank, xp } 또는 null
 const toLastWeek = (raw) => {
   const rank = toNumber(raw?.rank);
@@ -93,12 +97,18 @@ export const fetchWeekCompetition = async () => {
     loadCompetitorBooks(data.competitors_books),
     loadReadingBook(data.reading_book),
   ]);
+  const ranking = Array.isArray(data.ranking) ? data.ranking : [];
+  const myIndex = ranking.findIndex((r) => r.is_me);
+  const myPlace = myIndex >= 0 ? myIndex + 1 : ranking.length + 1;
   return {
     tier: data.tier ?? "",
     competitorBooks,
+    // 보여줄 책이 없을 때 어떤 안내를 띄울지 고르는 값. 서버가 책은 줬는데 표지를 못 찾은 것도 "읽은 사람 있음"이다
+    rivalsRead: Boolean(data.competitors_books?.length) || ranking.some((r) => !r.is_me && hasRead(r)),
+    iRead: hasRead(data.my_rank),
     // 서버가 준 닉네임을 먼저 쓰고, 없으면 로그인한 아이디
-    me: toRanker({ ...data.my_rank, nickname: data.my_rank?.nickname ?? getMe().displayName }, true),
-    ranking: (Array.isArray(data.ranking) ? data.ranking : []).map((r) => toRanker(r)),
+    me: toRanker({ ...data.my_rank, nickname: data.my_rank?.nickname ?? getMe().displayName }, myPlace, true),
+    ranking: ranking.map((r, i) => toRanker(r, i + 1)),
     readingBook,
     lastWeek: toLastWeek(data.last_week_result),
   };

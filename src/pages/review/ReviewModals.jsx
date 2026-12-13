@@ -1,9 +1,9 @@
 import { useState } from "react";
 import useEscape from "../../hooks/useEscape";
 import { formatDate } from "./format";
-import { pageRangeOf } from "./reviewExtras";
+import { pageRangeOf, startPageOf } from "./reviewExtras";
 
-// 감상문 최대 글자 수 (피그마 시안). TODO: 백엔드는 새 감상문을 아직 300자까지만 받는다 (FeelingCreateRequest, CreateReflectionRequest). 고치기는 1000자
+// 감상문 최대 글자 수 (피그마 시안)
 export const MAX_LENGTH = 1000;
 
 // 팝업 안쪽 오른쪽 위의 닫기(×) 버튼. plain: 동그라미 없이 연한 × (감상문 전체 보기, 피그마)
@@ -125,7 +125,9 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
   const text = content.trim();
   // 타이머로 오늘 쪽수를 저장하지 않고 바로 쓰러 왔으면, 오늘 읽은 쪽수(시작 - 끝)를 여기서 받는다 (피그마: 제목 옆 "36 - 58쪽")
   const askPages = !range;
-  const [fromPage, setFromPage] = useState(() => String((Number(book.readPage) || 0) + 1));
+  // 시작 쪽은 이전 감상문의 마지막 쪽을 흐린 글씨(placeholder)로 보여주고, 비워 두면 그 쪽으로 본다
+  const startPage = startPageOf(book);
+  const [fromPage, setFromPage] = useState("");
   const [toPage, setToPage] = useState("");
   const [pageError, setPageError] = useState("");
 
@@ -140,11 +142,11 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
             onSubmit(text, null);
             return;
           }
-          const from = Number(fromPage);
+          const from = Number(fromPage || startPage);
           const to = Number(toPage);
           const error = pagesError(book, from, to);
           setPageError(error);
-          // 같은 날 더 읽지 않고 또 쓰면 시작 쪽(지난번 다음 쪽)이 끝 쪽보다 클 수 있다 → 끝 쪽 하나로 본다
+          // 시작 쪽을 끝 쪽보다 크게 적으면 끝 쪽 하나로 본다
           if (!error) onSubmit(text, { from: Math.min(from, to), to });
         }}
       >
@@ -154,9 +156,10 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
           {askPages && (
             <div className="review-write-pages" role="group" aria-label="오늘 읽은 쪽수">
               <input
+                autoFocus
                 inputMode="numeric"
                 value={fromPage}
-                placeholder="시작"
+                placeholder={startPage}
                 aria-label="오늘 읽기 시작한 쪽"
                 onChange={(e) => setFromPage(e.target.value.replace(/\D/g, "").slice(0, 5))}
               />
@@ -185,7 +188,7 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
 
           <label className="review-write-field">
             <textarea
-              autoFocus
+              autoFocus={!askPages}
               value={content}
               maxLength={MAX_LENGTH}
               placeholder="자유롭게 책을 읽었을 때 느낀 모든 것을 자유롭게 적어보세요!"

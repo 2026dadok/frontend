@@ -1,4 +1,4 @@
-/* 그림 파일에서 마스코트 부분만 잘라 보여준다. 퍼센트는 잘라낸 부분의 폭 기준 (BookSearch.css 의 .bs-list-ask, .bs-list-mascot 과 같은 값) */
+/* 그림 파일에서 마스코트 부분만 잘라 보여준다. 퍼센트는 잘라낸 부분의 폭 기준 (v 는 BookSearch.css 의 .bs-list-mascot 과 같은 값) */
 .mascot-crop { overflow: hidden; pointer-events: none; }
 .mascot-crop img { display: block; max-width: none; }
 .mascot-crop.ask { aspect-ratio: 339 / 459; }

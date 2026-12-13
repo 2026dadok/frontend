@@ -39,7 +39,7 @@ export const classifyGenre = ({ rawCategory, title = "", intro = "" }) => {
 // 책 검색 1번 화면의 장르 선택. categoryId 는 YES24 카테고리 베스트셀러, query 는 검색(소설만 남김).
 // 로맨스·판타지·추리·SF 는 YES24에 해당 카테고리가 없어서 검색 결과에서 소설만 골라 보여준다. (판매 순위는 아님)
 export const GENRE_OPTIONS = [
-  { value: "bestseller", label: "베스트셀러순", categoryId: "001" },
+  { value: "bestseller", label: "베스트셀러", categoryId: "001" },
   { value: "소설", label: "소설", categoryId: "001001046" },
   { value: "로맨스", label: "로맨스", query: "로맨스 소설" },
   { value: "판타지", label: "판타지", query: "판타지 소설" },

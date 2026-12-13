@@ -7,6 +7,7 @@ import "./LoginForm.css";
 const LoginForm = ({ onGoToSignup, onFindAccount, onLoginSuccess }) => {
   const [name, setName] = useState(""); //id
   const [passwd, setPasswd] = useState("");
+  const [autoLogin, setAutoLogin] = useState(false); // 브라우저를 껐다 켜도 로그인 유지
   const [busy, setBusy] = useState(false); // 로그인 요청 중 (엔터를 여러 번 눌러도 한 번만 보낸다)
   // 로그인이 만료돼서 넘어왔으면(api/client.js 가 ?expired=1 을 붙인다) 안내를 띄운다
   const expired = new URLSearchParams(window.location.search).get("expired") === "1";
@@ -38,9 +39,14 @@ const LoginForm = ({ onGoToSignup, onFindAccount, onLoginSuccess }) => {
         alert("서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.");
         return;
       }
+      if (status === 429) {
+        // 비밀번호를 여러 번 틀려서 서버가 잠시 막았다 (백엔드 LoginAttemptLimiter)
+        alert(data?.message || "로그인에 여러 번 실패했어요. 잠시 후 다시 시도해주세요.");
+        return;
+      }
       if (!ok) throw new Error("로그인 실패");
       // 백엔드 로그인 응답에는 토큰만 있고 아이디가 없다. 입력한 아이디를 같이 넘겨서 "나"를 구분하는 데 쓴다.
-      onLoginSuccess({ ID: id, ...data });
+      onLoginSuccess({ ID: id, ...data }, autoLogin);
     } catch (err) {
       console.error(err);
       alert("아이디 또는 비밀번호가 올바르지 않습니다.");
@@ -68,6 +74,11 @@ const LoginForm = ({ onGoToSignup, onFindAccount, onLoginSuccess }) => {
           value={passwd}
           onChange={setPasswd}
         />
+
+        <label className="login-auto">
+          <input type="checkbox" checked={autoLogin} onChange={(e) => setAutoLogin(e.target.checked)} />
+          자동 로그인
+        </label>
 
         <div className="login-footer">
           <button type="button" className="signup-link" onClick={onGoToSignup}>

@@ -5,18 +5,21 @@ import { isLoggedIn } from "../../api/client";
 import { getMyLibrary, syncMyLibrary } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { QuoteAddModal, QuoteDetailModal, QuoteEditModal } from "./QuoteModals";
-import { addQuote, formatShort, getQuotes, removeQuote, syncQuotes, toggleFavorite, updateQuote } from "./quoteStore";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
+import { addQuote, formatFull, formatShort, getQuotes, removeQuote, syncQuotes, toggleFavorite, updateQuote } from "./quoteStore";
 import "../bookSearch/BookSearch.css"; // 알림창(.bs-toast)과 오른쪽 위 XP(.bs-xp) 모양을 같이 쓴다
 import "./Quote.css";
 
 const SORTS = [
   { value: "latest", label: "최신순" }, // 나중에 쓴 인용구가 위
-  { value: "date", label: "날짜순" }, // 날짜가 오래된 인용구가 위
+  { value: "date", label: "날짜순" }, // 날짜가 오래된 인용구가 위. 같은 날이면 먼저 쓴 것이 위
 ];
 
+// 날짜(date)에는 시각이 없어서 같은 날끼리는 쓴 시각(createdAt)으로 가린다
+const byWritten = (a, b) => new Date(a.createdAt) - new Date(b.createdAt);
 const sortQuotes = (list, sort) =>
   [...list].sort((a, b) =>
-    sort === "date" ? new Date(a.date) - new Date(b.date) : new Date(b.createdAt) - new Date(a.createdAt)
+    sort === "date" ? formatFull(a.date).localeCompare(formatFull(b.date)) || byWritten(a, b) : byWritten(b, a)
   );
 
 // 인용구 한 줄. 마우스를 올리면 초록 테두리와 ••• (즐겨찾기 / 수정 / 삭제)가 나온다.
@@ -131,7 +134,9 @@ const Quote = () => {
   const handleDelete = async (quote) => {
     setMenuId(null);
     if (!window.confirm("이 인용구를 삭제할까요?")) return;
+    const done = showLoadingToast("인용구를 지우는 중...");
     const result = await removeQuote(quote.id); // 서버가 삭제를 받아줘야 지워진다
+    await done();
     if (result === "removed") {
       setVersion((v) => v + 1);
       showToast("삭제했어요.");

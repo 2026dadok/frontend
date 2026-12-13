@@ -12,7 +12,22 @@
 
 .signup-footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   margin-top: 8px;
 }
+
+/* 다음 단계로: 로그인 버튼과 같은 초록 버튼, 입력칸 오른쪽 끝에 맞춘다 */
+.signup-submit {
+  display: block;
+  min-width: 82px;
+  height: 36px;
+  margin: 40px 0 0 auto;
+  padding: 0 16px;
+  background-color: #c8f5df;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.signup-submit:disabled { color: #777; cursor: default; }
