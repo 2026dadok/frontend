@@ -12,12 +12,6 @@
 
 /* ───────── 나의 서재 / 공동 서재 ───────── */
 .lib-shelf { left: 109px; right: 112px; top: 132px; height: 436px; } /* 너비는 화면에 맞춰 늘어난다 (디자인: 1198) */
-/* 책이 올라가 있는 선반 (장식). 윗선 376px = 책 아랫선 (.lib-row 위 70 + (높이 348 + 책 264) / 2) */
-.lib-shelf::after {
-  content: ""; position: absolute; left: 26px; right: 26px; top: 376px; height: 14px; border-radius: 3px 3px 8px 8px;
-  background: #f6d2c8;
-  box-shadow: 0 12px 16px -10px rgba(190, 110, 90, 0.45);
-}
 .lib-head { position: absolute; left: 26px; top: 20px; display: flex; align-items: center; gap: 9px; z-index: 3; }
 .lib-head h2 { font-size: 23px; font-weight: 700; letter-spacing: -0.3px; color: #2f2826; }
 
@@ -49,7 +43,7 @@
 .lib-category-list button:hover { background: #f1f1f1; }
 .lib-category-list button[aria-selected="true"] { color: #e07a68; font-weight: 600; }
 
-.lib-row { position: absolute; z-index: 1; left: 0; right: 0; top: 70px; bottom: 18px; display: flex; align-items: center; } /* z-index: 선반보다 앞 */
+.lib-row { position: absolute; z-index: 1; left: 0; right: 0; top: 70px; bottom: 18px; display: flex; align-items: center; }
 .lib-arrow {
   flex: none; width: 41px; height: 41px; margin: 0; padding: 0; border: 0; border-radius: 50%;
   background: #fff; display: flex; align-items: center; justify-content: center;
