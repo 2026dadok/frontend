@@ -95,6 +95,12 @@
   font: inherit; color: #333; text-align: center; background: #fbfffd;
 }
 .review-write-pages input:focus { outline: none; border-color: #5fd496; }
+/* 시작 쪽은 고정 값: 끝 칸과 같은 모양에 검은 글씨, 누르거나 선택할 수 없음 */
+.review-write-pages .review-write-from {
+  box-sizing: border-box; width: 64px; height: 34px; border: 1px solid #b9ecd0; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; font: inherit; color: #000; background: #fbfffd;
+  cursor: default; user-select: none;
+}
 .review-write-page-error { margin-top: 8px; font-size: 13px; color: #e5484d; }
 /* 전체 보기: 일차 아래에 읽은 쪽수 (피그마) */
 .review-modal-card.detail header { padding: 30px 70px 22px 26px; }

@@ -8,7 +8,7 @@ import { fetchBookIntro } from "../bookSearch/bookSearchApi";
 import { addCommentary, canEditCommentary, getCommentaries, getMyLibrary, getSharedLibrary, syncCommentaries, syncMyLibrary, syncSharedLibrary, updateCommentary, updateShelfBook } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { CommentaryDetailModal, CommentaryWriteModal } from "./ReviewModals";
-import { attachReadPages, clearDraft, countDays, pageRangeOf, recordReadPages } from "./reviewExtras";
+import { attachReadPages, canWriteToday, clearDraft, countDays, isJointBook, pageRangeOf, recordReadPages } from "./reviewExtras";
 import { saveReadPages } from "../timer/timerApi";
 import { formatDate } from "./format";
 import mascotImg from "../../images/mascot.png";
@@ -29,7 +29,11 @@ const updateIntroFade = (el) => {
   wrap.style.setProperty("--bottom", clamp01(hiddenBelow / FADE_RANGE).toFixed(3));
 };
 
-const DayCard = ({ day, entry, range, completed, canWrite, onOpen, onWrite }) => (
+// 감상문을 구분하는 값. 같은 일차에 여러 개일 수 있어서 일차로는 구분하지 못한다
+const idOf = (entry) => entry.serverId ?? entry.date;
+
+// again: 오늘 이미 쓴 감상문이 있을 때의 빈 카드 (하나 더 쓰기)
+const DayCard = ({ day, entry, range, completed, canWrite, again, onOpen, onWrite }) => (
   <article
     className={`review-day ${entry ? "clickable" : ""}`}
     tabIndex={entry ? 0 : undefined}
@@ -45,7 +49,7 @@ const DayCard = ({ day, entry, range, completed, canWrite, onOpen, onWrite }) =>
         <p className="review-day-text">{entry.content}</p>
       ) : (
         <>
-          <p className="review-day-empty">이 감상문은 적지 않으셨어요...</p>
+          <p className="review-day-empty">{again ? "오늘 감상문을 하나 더 쓸 수 있어요." : "이 감상문은 적지 않으셨어요..."}</p>
           {canWrite && (
             <button type="button" className="review-write-btn" onClick={(e) => { e.stopPropagation(); onWrite(); }}>
               감상문 쓰러가기
@@ -61,7 +65,7 @@ const DayCard = ({ day, entry, range, completed, canWrite, onOpen, onWrite }) =>
 // 감상문 화면: 책 소개 + 읽은 날(N일차)별 감상문.
 //   나의 감상문:   /review            (공동서재 > 내 감상평 보기)
 //   친구의 감상문: /review?who=friend (공동서재 > 친구 감상평 보기)
-//   쓰기 팝업:     /review?write=1    (서고 > 감상문 쓰기: 오늘 일차의 감상문이 아직 없으면 쓰기 팝업부터 연다)
+//   쓰기 팝업:     /review?write=1    (서고 > 감상문 쓰기: 오늘 쓸 수 있으면 쓰기 팝업부터 연다)
 const Review = () => {
   const scale = useFitScale({ fitHeight: false }); // 위아래로 스크롤되는 페이지라 가로 폭만 맞춘다
   const location = useLocation();
@@ -86,7 +90,10 @@ const Review = () => {
   const [version, setVersion] = useState(0); // 감상문을 저장한 뒤 목록을 다시 읽기 위한 값
   const [toast, showToast] = useToast();
   const [saving, setSaving] = useState(false);
-  const [openDay, setOpenDay] = useState(null); // 전체 보기 팝업에 열린 일차
+  // 이 화면에서 저장한 쪽수. 같은 날 하나 더 쓸 때 시작 쪽이 이어지게 한다 (book 은 들어올 때 받은 값 그대로라서)
+  const [savedPage, setSavedPage] = useState(0);
+  const readPage = Math.max(Number(book?.readPage) || 0, savedPage);
+  const [openId, setOpenId] = useState(null); // 전체 보기 팝업에 열린 감상문 (idOf)
 
   const entries = useMemo(() => {
     if (!book) return [];
@@ -94,7 +101,7 @@ const Review = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book, isFriend, version]);
 
-  // 서고·타이머의 '감상문 쓰기'로 오면(?write=1) 오늘 일차의 감상문이 아직 없을 때 쓰기 팝업을 연다.
+  // 서고·타이머의 '감상문 쓰기'로 오면(?write=1) 쓰기 팝업을 연다. (공동서재는 오늘 아직 안 썼을 때만)
   // 서버 목록을 받은 뒤에 판단한다 (받기 전 메모리 값으로 판단하면 일차가 틀릴 수 있다)
   const [writeDay, setWriteDay] = useState(null);
   const wantsWrite = params.get("write") === "1" && !isFriend;
@@ -107,8 +114,7 @@ const Review = () => {
       if (!alive) return;
       setVersion((v) => v + 1);
       if (!wantsWrite) return;
-      const day = countDays(book, list);
-      if (!list.some((e) => e.day === day)) setWriteDay(day);
+      if (canWriteToday(book, list)) setWriteDay(countDays(book, list));
       else showToast("오늘의 감상문은 이미 작성했어요."); // 공동서재는 하루 한 번
     });
     return () => {
@@ -116,13 +122,25 @@ const Review = () => {
     };
   }, [book, isFriend, wantsWrite, showToast]);
 
-  const { days, completedDay } = useMemo(() => {
-    const total = countDays(book, entries);
-    return {
-      days: Array.from({ length: total }, (_, i) => total - i),
-      completedDay: book?.completed ? total : null,
-    };
-  }, [entries, book]);
+  // 카드 목록 (큰 일차 → 작은 일차). entry 가 없으면 빈 카드다.
+  //   오늘: 쓸 수 있으면 [감상문 쓰러가기] 카드 + 오늘 쓴 감상문들
+  //   지난 날: 쓴 감상문들. 안 쓴 날은 빈 카드로 둔다 (서버가 오늘 날짜로 저장해서 지난 날 것은 쓸 수 없다)
+  const { cards, completedDay } = useMemo(() => {
+    const today = countDays(book, entries);
+    const lastWritten = Math.max(0, ...entries.map((e) => e.day));
+    const finishedMine = Boolean(book?.completed) && !isJointBook(book);
+    const list = [];
+    for (let day = today; day >= 1; day -= 1) {
+      const written = entries.filter((e) => e.day === day);
+      const canWrite = day === today && !isFriend && canWriteToday(book, entries);
+      // 다 읽은 책은 마지막 감상문 뒤로 빈 날이 계속 늘어나지 않게 한다
+      const skip = finishedMine && day > lastWritten;
+      if (canWrite || (!written.length && !skip)) list.push({ key: `empty-${day}`, day, canWrite, again: written.length > 0 });
+      written.forEach((entry) => list.push({ key: idOf(entry), day, entry }));
+    }
+    const lastDay = finishedMine && lastWritten ? lastWritten : today;
+    return { cards: list, completedDay: book?.completed ? lastDay : null };
+  }, [entries, book, isFriend]);
 
   // 서재에 소개가 저장되지 않은 책은 YES24에서 다시 가져와서 채운다. introFetched[책 id] 가 undefined 면 가져오는 중.
   const [introFetched, setIntroFetched] = useState({});
@@ -150,14 +168,14 @@ const Review = () => {
   }
 
   const ownerName = isFriend ? `${book.friendName ?? "친구"}님` : "나";
-  const entryOf = (day) => entries.find((e) => e.day === day);
   const dayLabel = (day) => `${day}일차${day === completedDay ? " / 완독" : ""}`;
 
-  // 전체 보기 팝업에서 넘길 수 있는 일차 = 글이 있는 일차 (큰 번호 → 작은 번호)
-  const writtenDays = days.filter((d) => entryOf(d));
-  const openIndex = writtenDays.indexOf(openDay);
-  const goPrev = openIndex > 0 ? () => setOpenDay(writtenDays[openIndex - 1]) : null;
-  const goNext = openIndex >= 0 && openIndex < writtenDays.length - 1 ? () => setOpenDay(writtenDays[openIndex + 1]) : null;
+  // 전체 보기 팝업에서는 글이 있는 카드끼리 화면에 놓인 순서대로 넘긴다
+  const written = cards.filter((c) => c.entry).map((c) => c.entry);
+  const openIndex = written.findIndex((e) => idOf(e) === openId);
+  const openEntry = written[openIndex];
+  const goPrev = openIndex > 0 ? () => setOpenId(idOf(written[openIndex - 1])) : null;
+  const goNext = openIndex >= 0 && openIndex < written.length - 1 ? () => setOpenId(idOf(written[openIndex + 1])) : null;
 
   // 전체 보기에서 [수정] → 저장. 성공하면 true (팝업이 보기 모드로 돌아간다)
   const editCommentary = async (entry, content) => {
@@ -179,16 +197,19 @@ const Review = () => {
     setSaving(true);
     if (pages) {
       // 읽은 쪽수를 먼저 서버(진행도)에 저장한다. 지난번과 같은 쪽이면 저장할 것이 없다
-      const last = Number(book.readPage) || 0;
+      const last = readPage;
       if (pages.to > last && !(await saveReadPages(book, pages.to))) {
         setSaving(false);
         showToast("읽은 쪽수를 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
         return;
       }
       recordReadPages(book, pages.from - 1, pages.to); // 저장하면 이 감상문 카드에 "시작-끝쪽" 으로 붙는다
-      if (pages.to > last) updateShelfBook(book.id, { readPage: pages.to });
+      if (pages.to > last) {
+        updateShelfBook(book.id, { readPage: pages.to });
+        setSavedPage(pages.to);
+      }
     }
-    const result = await addCommentary(book, writeDay, content);
+    const { result, entry } = await addCommentary(book, writeDay, content);
     setSaving(false);
     if (result === "duplicate") {
       showToast("오늘의 감상문은 이미 작성했어요.");
@@ -199,12 +220,12 @@ const Review = () => {
       showToast(content.length > 300 ? "지금은 300자까지만 저장할 수 있어요." : "감상문을 저장하지 못했어요.");
       return;
     }
-    attachReadPages(book, writeDay); // 지금까지 읽은 쪽수를 이 일차의 감상문에 붙인다
+    attachReadPages(book, entry); // 지금까지 읽은 쪽수를 이 감상문에 붙인다
     clearDraft(book); // 이 책을 AI 감상문으로 쓰다 만 기록이 있으면 지운다 (오늘 감상문을 썼으니)
     setWriteDay(null);
     setVersion((v) => v + 1);
     showToast("감상문을 저장했어요.");
-    // 일차는 백엔드가 정한다 (나의 서재: 쓴 순서, 공동서재: 함께 읽은 날). 서버 값으로 다시 맞춘다
+    // 날짜와 감상문 번호를 서버 값으로 다시 맞춘다
     syncCommentaries(book, "me").then(() => setVersion((v) => v + 1));
   };
 
@@ -250,16 +271,17 @@ const Review = () => {
           <hr className="review-divider" />
 
           <div className="review-grid">
-            {days.map((day) => (
+            {cards.map(({ key, day, entry, canWrite, again }) => (
               <DayCard
-                key={day}
+                key={key}
                 day={day}
-                entry={entryOf(day)}
-                // 쓴 감상문은 그 일차의 쪽수, 아직 안 쓴 마지막 일차는 지금까지 읽은 쪽수. 친구 감상문의 쪽수는 모른다
-                range={isFriend ? "" : entryOf(day) ? pageRangeOf(book, entryOf(day)) : day === days[0] ? pageRangeOf(book) : ""}
-                completed={day === completedDay}
-                canWrite={!isFriend}
-                onOpen={() => setOpenDay(day)}
+                entry={entry}
+                // 쓴 감상문은 그 감상문의 쪽수, 오늘 쓸 카드는 아직 감상문에 안 붙은 쪽수. 친구 감상문의 쪽수는 모른다
+                range={!isFriend && (entry || canWrite) ? pageRangeOf(book, entry) : ""}
+                completed={day === completedDay && !again}
+                canWrite={canWrite}
+                again={again}
+                onOpen={() => setOpenId(idOf(entry))}
                 onWrite={() => setWriteDay(day)}
               />
             ))}
@@ -269,21 +291,21 @@ const Review = () => {
         </div>
       </div>
 
-      {openDay !== null && entryOf(openDay) && (
+      {openEntry && (
         <CommentaryDetailModal
           scale={scale}
-          label={dayLabel(openDay)}
-          entry={entryOf(openDay)}
-          range={isFriend ? "" : pageRangeOf(book, entryOf(openDay))}
+          label={dayLabel(openEntry.day)}
+          entry={openEntry}
+          range={isFriend ? "" : pageRangeOf(book, openEntry)}
           saving={saving}
-          onSave={!isFriend && canEditCommentary(book, entryOf(openDay)) ? (content) => editCommentary(entryOf(openDay), content) : undefined}
+          onSave={!isFriend && canEditCommentary(book, openEntry) ? (content) => editCommentary(openEntry, content) : undefined}
           onPrev={goPrev}
           onNext={goNext}
-          onClose={() => setOpenDay(null)}
+          onClose={() => setOpenId(null)}
         />
       )}
       {writeDay !== null && (
-        <CommentaryWriteModal scale={scale} book={book} day={writeDay} saving={saving} onSubmit={submitCommentary} onClose={() => setWriteDay(null)} />
+        <CommentaryWriteModal scale={scale} book={{ ...book, readPage }} day={writeDay} saving={saving} onSubmit={submitCommentary} onClose={() => setWriteDay(null)} />
       )}
 
       <Toast message={toast} />

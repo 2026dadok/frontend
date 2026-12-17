@@ -20,6 +20,17 @@
 //       AI 서버의 503(일시 장애)·502(응답 실패)는 502 로, AI 서버가 늦으면 504 로 온다
 import { apiFetch, authHeaders, notifyAchievements } from "../../api/client";
 
+// 같은 요청을 두 번 보내도 한 번만 처리하게 하는 열쇠.
+// crypto.randomUUID 는 https(또는 localhost)에서만 있어서, http 주소(테스트 서버 등)에서는 직접 만든다.
+const newKey = () => {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; // UUID v4
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+};
+
 export const MAX_MESSAGES = 20;
 const MAX_TITLE = 200;
 const MAX_AUTHOR = 100;
@@ -76,7 +87,7 @@ export const generateReview = async (book, messages) => {
   const { ok, status, data } = await post(
     "/api/v1/reviews/generate",
     { lib_book_id: book.libBookId, ...bookFields(book), messages: toMessages(messages) },
-    { "Idempotency-Key": crypto.randomUUID() }
+    { "Idempotency-Key": newKey() }
   );
   return { ok: ok && Boolean(data?.review_content), status, reviewId: data?.review_id ?? null, content: data?.review_content ?? "" };
 };
@@ -85,7 +96,7 @@ const generateSharedReflection = async (book, messages) => {
   const { ok, status, data } = await post(
     `/shared-readings/${book.jointId}/reflections/ai`,
     { ...bookFields(book), messages: toMessages(messages) },
-    { "Idempotency-Key": crypto.randomUUID() }
+    { "Idempotency-Key": newKey() }
   );
   if (ok) notifyAchievements(data?.new_achievements);
   return { ok: ok && Boolean(data?.content), status, reviewId: data?.reflectionId ?? null, content: data?.content ?? "" };

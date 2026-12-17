@@ -125,7 +125,8 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
   const text = content.trim();
   // 타이머로 오늘 쪽수를 저장하지 않고 바로 쓰러 왔으면, 오늘 읽은 쪽수(시작 - 끝)를 여기서 받는다 (피그마: 제목 옆 "36 - 58쪽")
   const askPages = !range;
-  const [fromPage, setFromPage] = useState(() => String((Number(book.readPage) || 0) + 1));
+  // 시작 쪽은 지난번에 읽은 다음 쪽으로 고정한다 (고칠 수 없음). 커서는 끝 쪽 칸에서 시작한다
+  const fromPage = String((Number(book.readPage) || 0) + 1);
   const [toPage, setToPage] = useState("");
   const [pageError, setPageError] = useState("");
 
@@ -153,15 +154,13 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
           {range && <span className="review-modal-pages">{range}</span>}
           {askPages && (
             <div className="review-write-pages" role="group" aria-label="오늘 읽은 쪽수">
-              <input
-                inputMode="numeric"
-                value={fromPage}
-                placeholder="시작"
-                aria-label="오늘 읽기 시작한 쪽"
-                onChange={(e) => setFromPage(e.target.value.replace(/\D/g, "").slice(0, 5))}
-              />
+              {/* 입력칸이 아니라 글자. 눌러도 '끝' 칸의 커서가 빠지지 않게 기본 동작을 막는다 */}
+              <span className="review-write-from" aria-label="오늘 읽기 시작한 쪽" onMouseDown={(e) => e.preventDefault()}>
+                {fromPage}
+              </span>
               <span>-</span>
               <input
+                autoFocus
                 inputMode="numeric"
                 value={toPage}
                 placeholder="끝"
@@ -185,7 +184,7 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
 
           <label className="review-write-field">
             <textarea
-              autoFocus
+              autoFocus={!askPages}
               value={content}
               maxLength={MAX_LENGTH}
               placeholder="자유롭게 책을 읽었을 때 느낀 모든 것을 자유롭게 적어보세요!"

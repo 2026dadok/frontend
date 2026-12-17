@@ -321,26 +321,30 @@ const syncJointReflections = async (book, who) => {
 
 // GET /bookstore/feeling_page?bookID= 로 이 책의 내 감상문을 받아 사본을 바꾼다. 실패하면 사본 그대로.
 // 응답: { feelings: [{ feeling_id, day, feeling_content, date }] }
+// 서버의 day 는 날짜가 아니라 글 순서(1번째, 2번째 …)라서 쓰지 않는다. 첫 감상문을 쓴 날을 1일차로 보고 날짜로 센다
+//   (같은 날 쓴 글은 같은 일차, 안 쓴 날은 건너뛴다)
 export const syncCommentaries = async (book, who = "me") => {
   if (isJoint(book)) return syncJointReflections(book, who);
   if (who !== "me") return [];
   if (!isLoggedIn() || !Number.isInteger(book?.serverBookId)) return getCommentaries(book);
   const { ok, data } = await requestServer("GET", `/bookstore/feeling_page?bookID=${book.serverBookId}`);
   if (!ok) return getCommentaries(book);
-  const list = listOf(data, "feelings")
+  const rows = listOf(data, "feelings")
     .map((f) => ({
-      day: toInt(f.day) ?? 1,
       content: f.feeling_content ?? "",
       date: f.date ?? new Date().toISOString(),
       serverId: toInt(f.feeling_id),
     }))
-    .sort((a, b) => b.day - a.day);
+    .sort((a, b) => new Date(b.date) - new Date(a.date)); // 최근에 쓴 글부터
+  const firstDate = rows.at(-1)?.date;
+  const list = rows.map((c) => ({ ...c, day: daysSince(firstDate, c.date) + 1 }));
   write(KEYS.commentaries, { ...read(KEYS.commentaries, {}), [commentaryKey(book)]: list });
   return list;
 };
 
 // 감상문을 쓴다. 백엔드(POST /bookstore/feelings { bookId, feeling_content } → feeling_id)가 받아줬을 때만 저장한다.
-// 서버의 책 번호(serverBookId)를 모르는 책은 보낼 수 없어서 "error". "saved" | "duplicate" | "error"
+// 서버의 책 번호(serverBookId)를 모르는 책은 보낼 수 없어서 "error".
+// → { result: "saved" | "duplicate" | "error", entry: 저장한 감상문 }
 export const addCommentary = async (book, day, content) => {
   let ok;
   let status;
@@ -348,17 +352,17 @@ export const addCommentary = async (book, day, content) => {
   if (isJoint(book)) {
     ({ ok, status, data } = await requestServer("POST", `/shared-readings/${book.jointId}/reflections`, { content }));
   } else {
-    if (!Number.isInteger(book.serverBookId)) return "error";
+    if (!Number.isInteger(book.serverBookId)) return { result: "error" };
     ({ ok, status, data } = await requestServer("POST", "/bookstore/feelings", { bookId: book.serverBookId, feeling_content: content }));
   }
-  if (status === 409) return "duplicate"; // 공동서재 감상문은 하루 한 번
-  if (!ok) return "error";
+  if (status === 409) return { result: "duplicate" }; // 공동서재 감상문은 하루 한 번
+  if (!ok) return { result: "error" };
   notifyAchievements(data?.new_achievements);
   const key = commentaryKey(book);
   const all = read(KEYS.commentaries, {});
-  const list = (all[key] ?? []).filter((c) => c.day !== day); // 같은 일차는 하나만
-  const next = [{ day, content, date: new Date().toISOString() }, ...list];
-  return write(KEYS.commentaries, { ...all, [key]: next }) ? "saved" : "error";
+  const entry = { day, content, date: new Date().toISOString(), serverId: toInt(data?.feeling_id ?? null) };
+  write(KEYS.commentaries, { ...all, [key]: [entry, ...(all[key] ?? [])] }); // 같은 일차에 여러 개 쓸 수 있다
+  return { result: "saved", entry };
 };
 
 // 내 감상문 고치기: PUT /api/v1/reviews/{feeling_id} { review } (감상문 = 백엔드의 Review, 1000자까지). "saved" | "error"
@@ -374,11 +378,11 @@ export const updateCommentary = async (book, entry, content) => {
   return write(KEYS.commentaries, { ...all, [key]: list }) ? "saved" : "error";
 };
 
-// 시작일로부터 지난 날짜 수 (D+N). 자정 기준.
-export const daysSince = (iso) => {
+// 시작일로부터 지난 날짜 수 (D+N). 자정 기준. until 을 주면 오늘 대신 그날까지 센다
+export const daysSince = (iso, until = new Date()) => {
   if (!iso) return 0;
   const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const diff = startOfDay(new Date()) - startOfDay(new Date(iso));
+  const diff = startOfDay(new Date(until)) - startOfDay(new Date(iso));
   return Math.max(0, Math.round(diff / 86400000));
 };
 

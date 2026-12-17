@@ -7,7 +7,7 @@ import { syncCommentaries } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { AskMascot, VMascot } from "../../components/Mascots";
 import { aiErrorMessage, askNextQuestion, deleteReview, generateReview, MAX_MESSAGES } from "./aiReviewApi";
-import { aiDraftFor, attachReadPages, clearDraft, countDays, saveAiDraft } from "./reviewExtras";
+import { aiDraftFor, attachReadPages, clearDraft, countDays, detachReadPages, saveAiDraft } from "./reviewExtras";
 import { MAX_LENGTH } from "./ReviewModals";
 import { formatDate } from "./format";
 import moleImg from "../../images/dokddage.png";
@@ -118,7 +118,7 @@ const AiReview = () => {
       return;
     }
     clearDraft(); // 감상문이 저장됐으니 홈의 이어 하기 말풍선은 없앤다
-    attachReadPages(book, day); // 타이머로 읽은 쪽수를 이 일차의 감상문에 붙인다 (다시 만들기여도 같은 일차)
+    attachReadPages(book, { day, serverId: result.reviewId }); // 타이머로 읽은 쪽수를 이 감상문에 붙인다
     setReview({ id: result.reviewId, content: result.content, date: new Date().toISOString() });
     setStep("done");
     setTimeout(() => setStep("result"), DONE_MS);
@@ -137,6 +137,7 @@ const AiReview = () => {
         showToast("지금 감상문을 지우지 못했어요. 잠시 후 다시 시도해주세요.");
         return;
       }
+      detachReadPages(book, { day, serverId: review.id }); // 다시 만든 감상문에 같은 쪽수가 붙게
     }
     setReview(null);
     setReady(false);
