@@ -9,8 +9,9 @@
 //   - TODO: 가장 안전한 방법은 백엔드가 토큰을 httpOnly 쿠키로 주는 것이다 (자바스크립트로 읽을 수 없어서 XSS 에도 안전).
 //           백엔드가 쿠키로 바꾸면 여기서 토큰을 저장하지 않고, 요청에 credentials: "include" 만 붙이면 된다.
 //
-// 화면용 데이터(서재·인용구 등): 메모리
-//   - 기준은 백엔드다. 페이지를 새로 열면 서버에서 다시 받는다. 브라우저에는 아무것도 남기지 않는다.
+// 화면용 데이터(서재·인용구 등): 메모리 + sessionStorage
+//   - 기준은 백엔드다. 화면을 열 때마다 서버에서 다시 받는다.
+//   - 새로고침 직후 빈 화면이 나오지 않게, 목록(KEPT)은 이 탭에만 남겨 두고 먼저 보여준다. 로그아웃하면 지운다.
 
 const SESSION_KEY = "dadok.session";
 
@@ -84,7 +85,7 @@ export const renewAutoLogin = () => {
 // refresh 토큰은 백엔드가 httpOnly 쿠키로 관리하므로 브라우저 저장소에 두지 않는다.
 // 다른 계정의 화면 데이터가 남지 않게 메모리 사본도 비운다.
 export const startSession = ({ token, user, autoLogin = false }) => {
-  memory.clear();
+  clearData();
   setAutoLogin(autoLogin);
   session = { token, user: user ?? {} };
   saveSession();
@@ -114,13 +115,48 @@ export const setSessionUserName = (name) => {
 export const endSession = () => {
   session = {};
   saveSession();
-  memory.clear();
+  clearData();
 };
 
-// ───────── 화면용 데이터 (메모리) ─────────
-const memory = new Map();
+// ───────── 화면용 데이터 ─────────
+// 새로고침해도 남길 것. 여기 없는 값(프로필 사진 등)은 메모리에만 둔다
+const CACHE_KEY = "dadok.cache";
+const KEPT = ["myLibraryBooks", "sharedLibraryBooks", "bookReviews", "bookCommentaries", "quotes", "attendanceDate"];
+
+// 남겨 둔 값은 지금 로그인한 사람의 것일 때만 되살린다
+const readKept = () => {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(CACHE_KEY));
+    return kept && session.token && kept.owner === tokenUserId() ? Object.entries(kept.data) : [];
+  } catch {
+    return [];
+  }
+};
+
+const memory = new Map(readKept());
+
+const saveKept = () => {
+  try {
+    const data = Object.fromEntries(KEPT.filter((key) => memory.has(key)).map((key) => [key, memory.get(key)]));
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ owner: tokenUserId(), data }));
+  } catch {
+    // 저장이 막혔거나 가득 차면 옛날 값이 남지 않게 지운다 (메모리에는 그대로 있다)
+    sessionStorage.removeItem(CACHE_KEY);
+  }
+};
+
+function clearData() {
+  memory.clear();
+  try {
+    sessionStorage.removeItem(CACHE_KEY);
+  } catch {
+    // 저장이 막힌 브라우저에는 남긴 것도 없다
+  }
+}
+
 export const memRead = (key, fallback) => (memory.has(key) ? memory.get(key) : fallback);
 export const memWrite = (key, value) => {
   memory.set(key, value);
+  if (KEPT.includes(key) && session.token) saveKept();
   return true;
 };

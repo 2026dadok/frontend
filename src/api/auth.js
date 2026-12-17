@@ -1,4 +1,4 @@
-import { apiFetch, requestServer } from "./client";
+import { apiFetch, requestServer, whenOpeningLogoutDone } from "./client";
 import { endSession } from "./session";
 
 // 인증 API 호출 모음. 주소와 요청 키 이름은 백엔드(test 브랜치)를 그대로 따른다.
@@ -34,7 +34,10 @@ const post = async (url, body, { timeout } = {}) => {
 };
 
 // 로그인: 요청 ID, password → 응답 accessToken, refreshToken (백엔드 응답에 ID 는 없다)
-export const login = (ID, password) => post("/auth/login", { ID, password });
+export const login = async (ID, password) => {
+  await whenOpeningLogoutDone();
+  return post("/auth/login", { ID, password });
+};
 
 // 로그인 정보(토큰·내 정보)와 메모리의 화면 데이터를 지운다
 const clearSession = () => endSession();
