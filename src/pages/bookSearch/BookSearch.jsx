@@ -56,7 +56,7 @@ const BookSearch = () => {
   const refreshShelves = useCallback(() => setShelfVersion((v) => v + 1), []);
   useEffect(() => {
     let alive = true;
-    Promise.all([syncMyLibrary(), syncSharedLibrary()]).then(() => alive && refreshShelves());
+    Promise.all([syncMyLibrary({ quick: true }), syncSharedLibrary({ quick: true })]).then(() => alive && refreshShelves());
     return () => {
       alive = false;
     };
@@ -150,7 +150,7 @@ const BookSearch = () => {
       showToast(message);
       return;
     }
-    syncSharedLibrary().then(refreshShelves); // 공동 서재 추가 버튼을 숨긴다
+    syncSharedLibrary({ quick: true }).then(refreshShelves); // 공동 서재 추가 버튼을 숨긴다
     showToast("공동 서재에 추가했어요.", START_TOAST_MS);
     go({ view: "detail" }, { replace: true }); // 초대 화면을 상세로 바꾼다 (뒤로 가기로 초대 화면에 다시 오지 않게)
   };

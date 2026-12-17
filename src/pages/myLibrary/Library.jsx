@@ -7,7 +7,7 @@ import useFitScale from "../../hooks/useFitScale";
 import useToast from "../../hooks/useToast";
 import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { SearchBar, Toast, XpTotal } from "../bookSearch/parts";
-import { getMyLibrary, getSharedLibrary, removeFromMyLibrary, syncMyLibrary, syncSharedLibrary } from "../bookSearch/bookStore";
+import { getMyLibrary, getSharedLibrary, onShelfFilled, removeFromMyLibrary, syncMyLibrary, syncSharedLibrary } from "../bookSearch/bookStore";
 import ReadingCalendar from "./ReadingCalendar";
 import calArrowImg from "../../images/cal-arrow.svg";
 import { fetchReadingLog } from "./libraryApi";
@@ -97,10 +97,13 @@ const Library = () => {
   // 기록이 있는 가장 이른 해까지만 지난해로 넘어갈 수 있다 (기록이 없으면 올해만)
   const firstLogYear = Math.min(thisYear, ...Object.keys(log).map((d) => Number(d.slice(0, 4))).filter(Number.isFinite));
 
+  // 장르·표지는 목록을 보여준 뒤에 채워진다 → 채워지면 다시 읽는다
+  useEffect(() => onShelfFilled(() => setVersion((v) => v + 1)), []);
+
   // 서버의 서재·공동서재 목록과 달력 기록을 받아 온다 (받기 전에는 브라우저 사본으로 그린다)
   useEffect(() => {
     let alive = true;
-    Promise.all([syncMyLibrary(), syncSharedLibrary()]).then(() => alive && setVersion((v) => v + 1));
+    Promise.all([syncMyLibrary({ quick: true }), syncSharedLibrary({ quick: true })]).then(() => alive && setVersion((v) => v + 1));
     fetchReadingLog().then((value) => alive && setLog(value));
     return () => {
       alive = false;
