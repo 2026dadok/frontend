@@ -9,7 +9,7 @@ import { showXpToast } from "../components/xpToast/xpToastBus";
 // 오늘 이미 성공했으면 다시 보내지 않는다. 실패(이미 출석했거나 서버 문제)는 조용히 넘기고 다음에 다시 시도한다.
 const checkAttendance = async () => {
   const today = new Date().toLocaleDateString("sv-SE"); // yyyy-MM-dd (사용자 기기 날짜)
-  const storageKey = "attendanceDate"; // 메모리 (로그아웃하면 지워진다). 새로 열면 다시 보내고, 이미 했으면 서버가 409 를 준다
+  const storageKey = "attendanceDate"; // 이 탭에 남는다 (새로고침해도 다시 보내지 않고, 로그아웃하면 지워진다). 새 탭에서 다시 보내면 서버가 409 를 준다
   try {
     if (memRead(storageKey) === today) return;
     const res = await apiFetch("/quests/attendance", { method: "POST", headers: authHeaders() });

@@ -10,7 +10,7 @@ import {
   loadMainPage,
   fetchRandomQuote,
 } from "./homeApi";
-import { onShelfFilled } from "../bookSearch/bookStore";
+import { getMyLibrary, getSharedLibrary, onShelfFilled } from "../bookSearch/bookStore";
 import { getDraft } from "../review/reviewExtras";
 import { SkelImg, Skeleton } from "../../components/Skeleton";
 import "./Home.css";
@@ -53,11 +53,12 @@ const useLoad = (loader, initial, failed = initial) => {
 };
 
 // 서재 책 목록. 먼저 서버 목록을 보여주고, 빠진 표지는 채워지는 대로 바꿔 그린다
-const useShelf = (loader, kind) => {
+const useShelf = (loader, kind, readKept) => {
+  const [kept] = useState(() => readKept());
   const loaded = useLoad(loader, LOADING, NO_BOOKS);
   const [filled, setFilled] = useState(null);
   useEffect(() => onShelfFilled((from, books) => from === kind && setFilled(books)), [kind]);
-  return filled ?? loaded;
+  return filled ?? loaded ?? (kept.length ? kept : LOADING); // 받는 동안에는 지난 목록을 보여준다
 };
 
 // books 가 LOADING(undefined) 이면 아직 불러오는 중 → 책 자리에 스켈레톤
@@ -196,8 +197,8 @@ const QuoteBubble = ({ quote }) => (
 
 const Home = () => {
   // 책 목록은 받기 전에는 LOADING(스켈레톤), 실패하면 빈 목록
-  const myBooks = useShelf(fetchMyLibraryBooks, "my");
-  const sharedBooks = useShelf(fetchSharedLibraryBooks, "shared");
+  const myBooks = useShelf(fetchMyLibraryBooks, "my", getMyLibrary);
+  const sharedBooks = useShelf(fetchSharedLibraryBooks, "shared", getSharedLibrary);
   const recommended = useLoad(fetchRecommendedBooks, LOADING, NO_BOOKS);
   const main = useLoad(loadMainPage, LOADING); // null = 서버 없음·실패
   const questNote = main === LOADING ? "퀘스트를 불러오는 중이에요." : "퀘스트를 불러오지 못했어요.";
