@@ -123,17 +123,48 @@ const mergeServerBook = (raw, cached) => {
 };
 
 // GET /library/my_page 로 나의 서재를 받아 사본을 서버 값으로 바꾼다. 서버가 없거나 실패하면 사본 그대로.
-export const syncMyLibrary = async () => {
+// 장르·표지 채우기(YES24 검색)는 책 수만큼 요청이 나가서 오래 걸린다.
+// quick: true 로 부르면 서버 목록을 바로 돌려주고 뒤에서 채운다. 다 채우면 onShelfFilled 로 알린다 ("my" | "shared", 목록)
+const fillListeners = new Set();
+export const onShelfFilled = (listener) => {
+  fillListeners.add(listener);
+  return () => fillListeners.delete(listener);
+};
+const fillLater = async (kind, key, books) => {
+  const filled = await Promise.all(books.map(fillFromYes24));
+  if (filled.every((b, i) => b === books[i])) return; // 채울 것이 없었다
+  // 기다리는 동안 목록이 바뀌었을 수 있으니(삭제·쪽수), 지금 사본에 빈 값만 덧붙인다
+  const idOf = (b) => (kind === "shared" ? b.jointId : b.serverBookId);
+  const next = read(key, []).map((b) => {
+    const found = filled.find((f) => idOf(f) === idOf(b));
+    if (!found) return b;
+    return {
+      ...b,
+      cover: b.cover || found.cover,
+      category: b.category || found.category,
+      publisher: b.publisher || found.publisher,
+      intro: b.intro || found.intro,
+    };
+  });
+  write(key, next);
+  fillListeners.forEach((listener) => listener(kind, next));
+};
+
+export const syncMyLibrary = async ({ quick = false } = {}) => {
   if (!isLoggedIn()) return [];
   const { ok, data } = await requestServer("GET", "/library/my_page");
   if (!ok) return getMyLibrary();
   const cached = getMyLibrary();
-  const merged = await Promise.all(
-    listOf(data, "books").map((raw) => {
-      const id = toInt(raw.book_id);
-      return fillFromYes24(mergeServerBook(raw, cached.find((b) => b.serverBookId === id)));
-    })
-  );
+  const books = listOf(data, "books").map((raw) => {
+    const id = toInt(raw.book_id);
+    return mergeServerBook(raw, cached.find((b) => b.serverBookId === id));
+  });
+  if (quick) {
+    write(KEYS.myLibrary, books);
+    fillLater("my", KEYS.myLibrary, books);
+    return books;
+  }
+  const merged = await Promise.all(books.map(fillFromYes24));
   write(KEYS.myLibrary, merged);
   return merged;
 };
@@ -194,7 +225,7 @@ export const addToMyLibrary = async (book) => {
     if (bookId) ({ ok, status, data } = await requestServer("POST", "/library/books", { bookId }));
   }
   if (status === 409 && !isDbConflict(data)) {
-    await syncMyLibrary(); // 서버에는 이미 있는데 화면 사본이 오래된 경우
+    await syncMyLibrary({ quick: true }); // 서버에는 이미 있는데 화면 사본이 오래된 경우
     return "exists";
   }
   if (!ok) return "error"; // 서재는 서버에 저장되어야 한다 (브라우저에만 담지 않는다)
@@ -226,7 +257,7 @@ export const updateReadPage = (book, readPage) => {
 export const syncProgress = async (book) => {
   const joint = Number.isInteger(book?.jointId);
   if (!joint && !Number.isInteger(book?.serverBookId)) return null;
-  const list = joint ? await syncSharedLibrary() : await syncMyLibrary();
+  const list = joint ? await syncSharedLibrary({ quick: true }) : await syncMyLibrary({ quick: true });
   const found = list.find((b) => (joint ? b.jointId === book.jointId : b.serverBookId === book.serverBookId));
   return found ? { readPage: found.readPage, totalPage: found.totalPage, completed: found.completed } : null;
 };
@@ -265,17 +296,21 @@ const mergeServerJoint = (raw, cached) => ({
 });
 
 // GET /shared-readings 로 공동서재 목록을 받아 사본을 바꾼다. 실패하면 사본 그대로.
-export const syncSharedLibrary = async () => {
+export const syncSharedLibrary = async ({ quick = false } = {}) => {
   if (!isLoggedIn()) return [];
   const { ok, data } = await requestServer("GET", "/shared-readings");
   if (!ok) return getSharedLibrary();
   const cached = getSharedLibrary();
-  const merged = await Promise.all(
-    listOf(data).map((raw) => {
-      const jointId = toInt(raw.shared_reading_id);
-      return fillFromYes24(mergeServerJoint(raw, cached.find((b) => b.jointId === jointId)));
-    })
-  );
+  const books = listOf(data).map((raw) => {
+    const jointId = toInt(raw.shared_reading_id);
+    return mergeServerJoint(raw, cached.find((b) => b.jointId === jointId));
+  });
+  if (quick) {
+    write(KEYS.sharedLibrary, books);
+    fillLater("shared", KEYS.sharedLibrary, books);
+    return books;
+  }
+  const merged = await Promise.all(books.map(fillFromYes24));
   write(KEYS.sharedLibrary, merged);
   return merged;
 };

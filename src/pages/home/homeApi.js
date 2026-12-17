@@ -19,8 +19,8 @@ export const fetchRecommendedBooks = async () => {
 // ───────── 나의 서재 / 공동 서재 ─────────
 // 백엔드 GET /library/my_page, GET /shared-readings 를 받는다 (실패하면 브라우저의 사본).
 // 형태: { id, title, cover, completed }
-export const fetchMyLibraryBooks = () => syncMyLibrary();
-export const fetchSharedLibraryBooks = () => syncSharedLibrary();
+export const fetchMyLibraryBooks = () => syncMyLibrary({ quick: true });
+export const fetchSharedLibraryBooks = () => syncSharedLibrary({ quick: true });
 
 // ───────── 메인 페이지 (백엔드 GET /auth/main_page) ─────────
 // 응답: { xp, daily_quest: [...], weekly_quest: { title, progress, target, reward_xp }, ... }
