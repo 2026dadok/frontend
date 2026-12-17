@@ -10,8 +10,8 @@ import { aiErrorMessage, askNextQuestion, deleteReview, generateReview, MAX_MESS
 import { aiDraftFor, attachReadPages, canWriteToday, clearDraft, countDays, detachReadPages, saveAiDraft } from "./reviewExtras";
 import { MAX_LENGTH } from "./ReviewModals";
 import { formatDate } from "./format";
-import moleImg from "../../images/dokddage.png";
-import chatMoleImg from "../../images/chat-dokddage.png";
+import moleImg from "../../images/dokddage.webp";
+import chatMoleImg from "../../images/chat-dokddage.webp";
 import "../bookSearch/BookSearch.css"; // 화면 틀(.bs, .bs-stage, .bs-canvas)과 알림(.bs-toast)을 같이 쓴다
 import "./AiReview.css";
 

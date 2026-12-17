@@ -1,9 +1,9 @@
 import "./AuthLayout.css";
 import useAuthScale from "./useAuthScale";
 import "./AuthCommon.css";
-import treeImg from "../../../images/dadoktree.png";
-import logoImg from "../../../images/dadokdadok.png"
-import backIcon from "../../../images/back.png";
+import treeImg from "../../../images/dadoktree.webp";
+import logoImg from "../../../images/dadokdadok.webp"
+import backIcon from "../../../images/back.webp";
 
 const AuthLayout = ({ children, onBack }) => {
     const scale = useAuthScale();

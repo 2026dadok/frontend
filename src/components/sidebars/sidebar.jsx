@@ -3,11 +3,11 @@ import { PATHS } from "../../routes";
 import "./sidebar.css";
 
 import logoImg from "../../images/logo.png";
-import mypageIcon from "../../images/icon-mypage.png";
-import homeIcon from "../../images/icon-home.png";
-import rankIcon from "../../images/icon-rank.png";
+import mypageIcon from "../../images/icon-mypage.webp";
+import homeIcon from "../../images/icon-home.webp";
+import rankIcon from "../../images/icon-rank.webp";
 import searchIcon from "../../images/icon-search.svg";
-import libraryIcon from "../../images/icon-library.png";
+import libraryIcon from "../../images/icon-library.webp";
 
 const MENUS = [
   { label: "마이페이지", to: PATHS.mypage, icon: mypageIcon },

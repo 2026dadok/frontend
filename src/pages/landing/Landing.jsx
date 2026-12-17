@@ -1,17 +1,17 @@
 import { useNavigate } from "react-router-dom";
 import { PATHS } from "../../routes";
-import daImg from "../../images/da.png";
-import dokImg from "../../images/dok.png";
-import glyphImg from "../../images/dadok-glyph.png";
-import glyphDaImg from "../../images/glyph-da.png";
-import glyphDokImg from "../../images/glyph-dok.png";
+import daImg from "../../images/da.webp";
+import dokImg from "../../images/dok.webp";
+import glyphImg from "../../images/dadok-glyph.webp";
+import glyphDaImg from "../../images/glyph-da.webp";
+import glyphDokImg from "../../images/glyph-dok.webp";
 import laptopImg from "../../images/laptop.webp";
 
 import myLibraryImg from "../../images/myLibrary.webp";
-import sharedLibraryImg from "../../images/sharedLibrary.png";
-import weeklyRankImg from "../../images/weeklyRank.png";
-import chooseImg from "../../images/choose.png";
-import recordImg from "../../images/record.png";
+import sharedLibraryImg from "../../images/sharedLibrary.webp";
+import weeklyRankImg from "../../images/weeklyRank.webp";
+import chooseImg from "../../images/choose.webp";
+import recordImg from "../../images/record.webp";
 import SiteFooter from "./SiteFooter";
 import "./Landing.css";
 
@@ -95,8 +95,8 @@ const NAV = [
 const scrollToSection = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
 // 로고: 앞의 한자처럼 생긴 글자는 '다'와 '독'을 겹친 모양이다.
-// '다'(glyph-da.png)는 왼쪽에서, '독'(glyph-dok.png)은 오른쪽에서 들어와 겹친다(독이 위).
-// 두 조각은 합친 글자(dadok-glyph.png)와 선 위치가 똑같게 그린 것이라, 마지막에 합친 글자가 위에서 서서히 나타나면
+// '다'(glyph-da.webp)는 왼쪽에서, '독'(glyph-dok.webp)은 오른쪽에서 들어와 겹친다(독이 위).
+// 두 조각은 합친 글자(dadok-glyph.webp)와 선 위치가 똑같게 그린 것이라, 마지막에 합친 글자가 위에서 서서히 나타나면
 // 글자 안쪽에 겹쳐 있던 선만 사라지고 나머지는 움직이지 않는다. 뒤의 '다독'은 그대로 둔다.
 const HeroLogo = () => (
   <h1 className="ld-logo" aria-label="다독다독">

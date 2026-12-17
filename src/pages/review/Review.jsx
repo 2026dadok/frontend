@@ -12,7 +12,7 @@ import { attachReadPages, canWriteToday, clearDraft, countDays, isJointBook, pag
 import { saveReadPages } from "../timer/timerApi";
 import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { formatDate } from "./format";
-import mascotImg from "../../images/mascot.png";
+import mascotImg from "../../images/mascot.webp";
 import "../bookSearch/BookSearch.css"; // 알림창(.bs-toast)과 오른쪽 위 XP(.bs-xp) 모양을 같이 쓴다
 import "./Review.css";
 

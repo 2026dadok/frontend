@@ -1,6 +1,6 @@
 import "./AuthLayout2.css";
 import useAuthScale from "./useAuthScale";
-import dokddageImg from "../../../images/dokddage.png"
+import dokddageImg from "../../../images/dokddage.webp"
 
 const AuthLayout2 = ({ children, footer }) => {
     const scale = useAuthScale();

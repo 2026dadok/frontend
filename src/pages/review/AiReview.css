@@ -33,7 +33,7 @@
 }
 .from-ai p { background: #fdeeea; color: #333; }
 .from-me p { background: #e3f9ec; color: #222; }
-/* 대화창의 독다지 (chat-dokddage.png, 78x64: 동그라미 밖으로 코가 나와서 가로가 더 넓다) */
+/* 대화창의 독다지 (chat-dokddage.webp, 78x64: 동그라미 밖으로 코가 나와서 가로가 더 넓다) */
 .ai-avatar { width: 70px; height: auto; flex: none; }
 
 /* 답을 쓰는 중: 점 세 개가 차례로 깜빡인다 */

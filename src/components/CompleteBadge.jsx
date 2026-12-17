@@ -1,4 +1,4 @@
-import badgeImg from "../images/wandok.png";
+import badgeImg from "../images/wandok.webp";
 
 const CompleteBadge = ({ className }) => (
   <span

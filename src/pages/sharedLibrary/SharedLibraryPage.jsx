@@ -6,7 +6,7 @@ import SharedLibrary from "../bookSearch/SharedLibrary";
 import { fetchJointDetail, getSharedLibrary, syncSharedLibrary } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { showXpToast } from "../../components/xpToast/xpToastBus";
-import backIcon from "../../images/back.png";
+import backIcon from "../../images/back.webp";
 import "../bookSearch/BookSearch.css"; // 화면 틀(.bs, .bs-stage, .bs-canvas)과 공동서재 모양(.bs-co-*, .bs-shared-*)을 같이 쓴다
 import "./SharedLibraryPage.css";
 

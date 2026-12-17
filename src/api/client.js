@@ -60,11 +60,15 @@ const refreshToken = () => {
 //   - 고르지 않았으면: 브라우저가 켜져 있는 동안만 이어 간다. 껐다 켠 뒤에는 남은 refresh 쿠키를
 //     로그아웃으로 지운다 (서버의 refresh 토큰도 함께 지워진다)
 // 쿠키가 없거나 만료됐으면 로그인하지 않은 상태
+// 앱을 열 때 보낸 로그아웃 요청. 화면은 기다리지 않고 그리고, 로그인만 이 요청이 끝난 뒤에 보낸다
+// (응답이 늦게 와서 새로 로그인한 쿠키를 지우지 않도록)
+let openingLogout = Promise.resolve();
+export const whenOpeningLogoutDone = () => openingLogout;
+
 export const restoreSession = async () => {
   if (getToken()) return false;
   if (!canRestoreLogin()) {
-    // 응답이 늦게 와서 새로 로그인한 쿠키를 지우지 않도록, 끝날 때까지 기다린 뒤 화면을 그린다
-    await fetch("/auth/logout", { method: "POST", credentials: "include", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    openingLogout = fetch("/auth/logout", { method: "POST", credentials: "include", signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => {});
     return false;
   }
   const ok = (await refreshToken()) === "ok";
