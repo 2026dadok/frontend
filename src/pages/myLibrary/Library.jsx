@@ -262,7 +262,8 @@ const Library = () => {
                         aria-expanded={menuId === menuKey(book)}
                         onClick={() => openBook(book)}
                       >
-                        <img src={book.cover} alt={book.title} />
+                        {/* 표지 주소를 못 구한 책(서버에 없고 YES24 검색도 실패)은 깨진 그림 대신 제목을 보여준다 */}
+                        {book.cover ? <img src={book.cover} alt={book.title} /> : <span className="lib-nocover">{book.title}</span>}
                         {book.completed && <CompleteBadge className="lib-badge" />}
                       </button>
                       {menuId === menuKey(book) && (
