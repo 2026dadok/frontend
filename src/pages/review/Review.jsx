@@ -195,22 +195,9 @@ const Review = () => {
   // pages: 쓰기 창에서 받은 오늘 읽은 쪽수 { from, to } (타이머로 이미 저장했으면 null)
   const submitCommentary = async (content, pages) => {
     setSaving(true);
-    if (pages) {
-      // 읽은 쪽수를 먼저 서버(진행도)에 저장한다. 지난번과 같은 쪽이면 저장할 것이 없다
-      const last = readPage;
-      if (pages.to > last && !(await saveReadPages(book, pages.to))) {
-        setSaving(false);
-        showToast("읽은 쪽수를 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
-        return;
-      }
-      recordReadPages(book, pages.from - 1, pages.to); // 저장하면 이 감상문 카드에 "시작-끝쪽" 으로 붙는다
-      if (pages.to > last) {
-        updateShelfBook(book.id, { readPage: pages.to });
-        setSavedPage(pages.to);
-      }
-    }
+    // 감상문을 먼저 저장한다. 실패하면(글자 수 초과 등) 쪽수도 저장하지 않는다
     const { result, entry } = await addCommentary(book, writeDay, content);
-    setSaving(false);
+    if (result !== "saved") setSaving(false);
     if (result === "duplicate") {
       showToast("오늘의 감상문은 이미 작성했어요.");
       return;
@@ -220,11 +207,26 @@ const Review = () => {
       showToast(content.length > 300 ? "지금은 300자까지만 저장할 수 있어요." : "감상문을 저장하지 못했어요.");
       return;
     }
+    // 감상문이 저장된 뒤에 읽은 쪽수를 서버(진행도)에 저장한다. 지난번과 같은 쪽이면 저장할 것이 없다
+    let pagesFailed = false;
+    if (pages) {
+      const last = readPage;
+      if (pages.to > last && !(await saveReadPages(book, pages.to))) {
+        pagesFailed = true;
+      } else {
+        recordReadPages(book, pages.from - 1, pages.to); // 감상문 카드에 "시작-끝쪽" 으로 붙는다
+        if (pages.to > last) {
+          updateShelfBook(book.id, { readPage: pages.to });
+          setSavedPage(pages.to);
+        }
+      }
+    }
+    setSaving(false);
     attachReadPages(book, entry); // 지금까지 읽은 쪽수를 이 감상문에 붙인다
     clearDraft(book); // 이 책을 AI 감상문으로 쓰다 만 기록이 있으면 지운다 (오늘 감상문을 썼으니)
     setWriteDay(null);
     setVersion((v) => v + 1);
-    showToast("감상문을 저장했어요.");
+    showToast(pagesFailed ? "감상문은 저장했지만 읽은 쪽수는 저장하지 못했어요." : "감상문을 저장했어요.");
     // 날짜와 감상문 번호를 서버 값으로 다시 맞춘다
     syncCommentaries(book, "me").then(() => setVersion((v) => v + 1));
   };

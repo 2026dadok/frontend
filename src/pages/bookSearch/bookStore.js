@@ -387,7 +387,7 @@ export const daysSince = (iso, until = new Date()) => {
 };
 
 // ───────── 리뷰 / 별점 ─────────
-// 책당 1인 1리뷰. 별점 평균은 리뷰가 없으면 5.0.
+// 책당 1인 1리뷰. 별점 평균은 리뷰가 없으면 0.0.
 export const getReviews = (bookId) => (read(KEYS.reviews, {})[bookId] ?? []);
 
 // 이 책의 리뷰 목록을 서버에서 받아 사본을 바꾼다: GET /books/{book_id}/reviews?page=N → { total, reviews: [{ reviewID, userID, content, rating }] }
@@ -478,5 +478,5 @@ export const summarizeReviews = (reviews) => ({
   count: reviews.length,
   average: reviews.length
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-    : 5,
+    : 0,
 });
