@@ -4,11 +4,11 @@ import { LineInput } from "./components/LineInput";
 import { checkId, PASSWORD_MAX, passwordRuleError } from "../../api/auth";
 import "./SignupForm.css";
 
-const SignupForm = ({ onNext, onFindAccount, onBack }) => {
-  const [nickname, setNickname] = useState(""); // nickname
-  const [loginId, setLoginId] = useState("");           // id
-  const [password, setPassword] = useState("");
-  const [passwordConfirm, setPasswordConfirm] = useState("");
+const SignupForm = ({ initial = {}, onNext, onFindAccount, onBack }) => {
+  const [nickname, setNickname] = useState(initial.nickname ?? ""); // nickname
+  const [loginId, setLoginId] = useState(initial.loginId ?? "");           // id
+  const [password, setPassword] = useState(initial.password ?? "");
+  const [passwordConfirm, setPasswordConfirm] = useState(initial.password ?? "");
   const [checking, setChecking] = useState(false); // 아이디 중복 확인 중 (그동안 다시 눌러도 무시한다)
 
   const validate = () => {

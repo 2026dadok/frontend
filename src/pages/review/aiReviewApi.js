@@ -31,6 +31,17 @@ const newKey = () => {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 };
 
+// 응답을 못 받은 만들기 요청의 열쇠. 같은 내용으로 다시 누르면 같은 열쇠를 보내서 감상문이 두 개 생기지 않게 한다
+const unanswered = new Map();
+const postOnce = async (url, body) => {
+  const id = `${url} ${JSON.stringify(body)}`;
+  const key = unanswered.get(id) ?? newKey();
+  const result = await post(url, body, { "Idempotency-Key": key });
+  if (result.status === 0 || result.status === 504) unanswered.set(id, key);
+  else unanswered.delete(id);
+  return result;
+};
+
 export const MAX_MESSAGES = 20;
 const MAX_TITLE = 200;
 const MAX_AUTHOR = 100;
@@ -84,20 +95,19 @@ export const askNextQuestion = async (book, messages) => {
 // 공동서재 책은 공동서재 감상문으로 저장된다 (reviewId 는 공동서재 감상문 번호)
 export const generateReview = async (book, messages) => {
   if (Number.isInteger(book?.jointId)) return generateSharedReflection(book, messages);
-  const { ok, status, data } = await post(
-    "/api/v1/reviews/generate",
-    { lib_book_id: book.libBookId, ...bookFields(book), messages: toMessages(messages) },
-    { "Idempotency-Key": newKey() }
-  );
+  const { ok, status, data } = await postOnce("/api/v1/reviews/generate", {
+    lib_book_id: book.libBookId,
+    ...bookFields(book),
+    messages: toMessages(messages),
+  });
   return { ok: ok && Boolean(data?.review_content), status, reviewId: data?.review_id ?? null, content: data?.review_content ?? "" };
 };
 
 const generateSharedReflection = async (book, messages) => {
-  const { ok, status, data } = await post(
-    `/shared-readings/${book.jointId}/reflections/ai`,
-    { ...bookFields(book), messages: toMessages(messages) },
-    { "Idempotency-Key": newKey() }
-  );
+  const { ok, status, data } = await postOnce(`/shared-readings/${book.jointId}/reflections/ai`, {
+    ...bookFields(book),
+    messages: toMessages(messages),
+  });
   if (ok) notifyAchievements(data?.new_achievements);
   return { ok: ok && Boolean(data?.content), status, reviewId: data?.reflectionId ?? null, content: data?.content ?? "" };
 };

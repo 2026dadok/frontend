@@ -38,7 +38,11 @@ const Arrow = ({ side, onClick }) => (
 export const CommentaryDetailModal = ({ scale, label, entry, range, saving, onSave, onPrev, onNext, onClose }) => {
   const [editing, setEditing] = useState(false);
   const [content, setContent] = useState(entry.content);
-  useEscape(onClose);
+  // 고치던 글이 있으면 닫기 전에 묻는다 (바깥 누르기·Esc·×)
+  const dismiss = () => {
+    if (!editing || content === entry.content || window.confirm("고치던 글이 사라져요. 닫을까요?")) onClose();
+  };
+  useEscape(dismiss);
   const text = content.trim();
 
   // 다른 일차로 넘어가면 고치던 것은 접는다
@@ -59,12 +63,12 @@ export const CommentaryDetailModal = ({ scale, label, entry, range, saving, onSa
   };
 
   return (
-    <Overlay scale={scale} onClose={onClose} label={`${label} 감상문`}>
+    <Overlay scale={scale} onClose={dismiss} label={`${label} 감상문`}>
       <div className="review-modal-card detail">
         <header>
           <h2>{label}</h2>
           {range && <p className="review-modal-range">{range}</p>}
-          <CloseButton plain onClick={onClose} />
+          <CloseButton plain onClick={dismiss} />
         </header>
         {editing ? (
           <label className="review-write-field edit">

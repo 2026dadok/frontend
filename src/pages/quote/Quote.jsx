@@ -34,6 +34,7 @@ const QuoteRow = ({ quote, menuOpen, onOpen, onToggleMenu, onFavorite, onEdit, o
       <span>{quote.text.replace(/\n/g, " ")}</span>
     </p>
     <p className="quote-row-meta">
+      {quote.favorite && <i className="quote-row-star" role="img" aria-label="즐겨찾기">★</i>}
       <strong>{quote.book}</strong>
       {quote.page ? <span>{quote.page}쪽</span> : null}
       <span>{formatShort(quote.date)}</span>

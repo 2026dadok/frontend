@@ -11,7 +11,8 @@ const SignupFlow = ({ onComplete, onFindAccount, onBack }) => {
 
   const handleSignupNext = (formData) => {
     setSignupData((prev) => ({ ...prev, ...formData }));
-    setStep("emailVerify");
+    // 가입에 실패해 돌아온 경우, 이미 인증한 이메일이 있으면 다시 인증하지 않는다
+    setStep(signupData.email ? "birth" : "emailVerify");
   };
 
   const handleEmailNext = ({ email }) => {
@@ -39,14 +40,23 @@ const SignupFlow = ({ onComplete, onFindAccount, onBack }) => {
       goal_time,
     };
 
-    try {
-      const { ok } = await signup(payload);
-      if (!ok) throw new Error("서버 응답 오류");
-
+    const { ok, status, data } = await signup(payload);
+    if (ok) {
       onComplete();
-    } catch (err) {
-      console.error(err);
-      alert("회원가입 중 오류가 발생했습니다.");
+      return;
+    }
+    // 서버에 닿지 못했거나 서버 오류면 이 화면에 남아 [시작]을 다시 누르게 한다 (입력한 값 유지)
+    if (status === 0 || status >= 500) {
+      alert("회원가입을 마치지 못했어요. 잠시 후 [시작]을 다시 눌러주세요.");
+      return;
+    }
+    const message = typeof data === "string" ? data : data?.message;
+    alert(message || "회원가입을 마치지 못했어요. 입력한 내용을 확인해주세요.");
+    // 이메일 문제면 인증부터 다시, 아니면 첫 화면에서 고친다 (입력한 값은 남아 있다)
+    if (/이메일|인증/.test(String(message ?? ""))) {
+      setSignupData((prev) => ({ ...prev, email: undefined }));
+      setStep("emailVerify");
+    } else {
       setStep("signup");
     }
   };
@@ -55,6 +65,7 @@ const SignupFlow = ({ onComplete, onFindAccount, onBack }) => {
     <>
       {step === "signup" && (
         <SignupForm
+          initial={signupData}
           onNext={handleSignupNext}
           onFindAccount={onFindAccount}
           onBack={onBack}

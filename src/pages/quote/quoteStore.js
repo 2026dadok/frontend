@@ -6,10 +6,10 @@
 //   수정 PUT    /notes { note_ID, book_page, date, note_content } → { message }
 //   삭제 DELETE /notes?note_ID=                              → { message }
 // bookId 는 서재에 담을 때 서버가 준 책 번호(book_id). 인용구는 200자 이하.
-// 즐겨찾기는 백엔드에 없어서 메모리에서만 처리한다 (새로 열면 사라진다). TODO: 백엔드에 즐겨찾기 저장 API 요청
+// 즐겨찾기는 백엔드에 없어서 인용구 번호만 sessionStorage 에 둔다 (새로고침해도 남고, 탭을 닫으면 사라진다). TODO: 백엔드에 즐겨찾기 저장 API 요청
 
 import { isLoggedIn, notifyAchievements, requestServer } from "../../api/client";
-import { memRead, memWrite } from "../../api/session";
+import { memRead, memWrite, tokenUserId } from "../../api/session";
 
 const KEY = "quotes";
 export const MAX_QUOTE_LENGTH = 200;
@@ -20,6 +20,26 @@ const read = () => {
 };
 
 const write = (list) => memWrite(KEY, list);
+
+const favoriteKey = () => `dadok.favoriteQuotes.${tokenUserId()}`;
+const readFavorites = () => {
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem(favoriteKey())) ?? []);
+  } catch {
+    return new Set();
+  }
+};
+const saveFavorite = (noteId, on) => {
+  if (!Number.isInteger(noteId)) return;
+  const ids = readFavorites();
+  if (on) ids.add(noteId);
+  else ids.delete(noteId);
+  try {
+    sessionStorage.setItem(favoriteKey(), JSON.stringify([...ids]));
+  } catch {
+    // 저장이 막힌 브라우저에서는 새로고침하면 풀린다
+  }
+};
 
 // 인용구는 로그인한 사용자 것이다. 로그인하지 않았으면 브라우저에 남은 인용구는 보여주지 않는다.
 // 바로 그릴 때 쓰는 사본. 서버 값으로 맞추려면 syncQuotes() 를 부른다.
@@ -33,6 +53,7 @@ export const syncQuotes = async () => {
   if (!ok) return read();
   const raw = Array.isArray(data?.notes) ? data.notes : [];
   const cached = read();
+  const favorites = readFavorites();
   const list = raw.map((n) => {
     const serverNoteId = Number(n.note_id);
     const old = cached.find((q) => q.serverNoteId === serverNoteId);
@@ -47,7 +68,7 @@ export const syncQuotes = async () => {
       page: Number(n.book_page) || null,
       date,
       createdAt: n.created_at ?? date,
-      favorite: old?.favorite ?? false,
+      favorite: old?.favorite ?? favorites.has(serverNoteId),
       serverNoteId: Number.isInteger(serverNoteId) ? serverNoteId : null,
     };
   });
@@ -121,6 +142,7 @@ export const toggleFavorite = (id) => {
   const target = list.find((q) => q.id === id);
   if (!target) return null;
   const next = !target.favorite;
+  saveFavorite(target.serverNoteId, next);
   write(list.map((q) => (q.id === id ? { ...q, favorite: next } : q)));
   return next;
 };

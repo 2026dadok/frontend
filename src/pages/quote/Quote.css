@@ -40,6 +40,7 @@
 
 /* 책 이름 | 쪽수 | 날짜 */
 .quote-row-meta { position: absolute; right: 49px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 15px; color: #aaa; transition: right .1s; }
+.quote-row-star { margin-right: 8px; font-style: normal; font-size: 18px; color: #f4b731; } /* 즐겨찾기한 인용구 표시 */
 .quote-row-meta strong { font-weight: 400; color: #333; }
 .quote-row-meta span { margin-left: 12px; padding-left: 12px; border-left: 1px solid #e3e3e3; }
 .quote-row:hover .quote-row-meta, .quote-row:focus-within .quote-row-meta, .quote-row.active .quote-row-meta { right: 60px; }

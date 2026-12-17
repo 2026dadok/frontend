@@ -23,6 +23,15 @@ const AutoTextarea = ({ value, ...props }) => {
   return <textarea ref={ref} rows={1} value={value} {...props} />;
 };
 
+// 바깥 누르기·Esc 로 닫을 때, 쓰던 글이 있으면 버려도 되는지 먼저 묻는다
+const useDismiss = (dirty, onClose) => {
+  const dismiss = () => {
+    if (!dirty || window.confirm("쓰던 글이 사라져요. 닫을까요?")) onClose();
+  };
+  useEscape(dismiss);
+  return dismiss;
+};
+
 // 큰 따옴표 문장 영역 (보기 / 수정 / 추가가 같은 모양을 쓴다)
 const QuoteBody = ({ children }) => (
   <div className="quote-modal-body">
@@ -67,10 +76,10 @@ const Actions = ({ saving, canSubmit, onCancel }) => (
 // 인용구 문장을 고친다. 서버가 받아줘야 바뀐다. (저장 처리는 부모가 한다)
 export const QuoteEditModal = ({ scale, quote, saving, onSubmit, onClose }) => {
   const [text, setText] = useState(quote.text);
-  useEscape(onClose);
   const trimmed = text.trim();
+  const dismiss = useDismiss(text !== quote.text, onClose);
   return (
-    <Frame scale={scale} onClose={onClose} label="인용구 수정">
+    <Frame scale={scale} onClose={dismiss} label="인용구 수정">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -179,12 +188,12 @@ export const QuoteAddModal = ({ scale, books, saving, onSubmit, onClose }) => {
   const [text, setText] = useState("");
   const [bookId, setBookId] = useState(books[0]?.id ?? "");
   const [page, setPage] = useState("");
-  useEscape(onClose);
   const trimmed = text.trim();
   const book = books.find((b) => b.id === bookId);
+  const dismiss = useDismiss(Boolean(trimmed), onClose);
 
   return (
-    <Frame scale={scale} onClose={onClose} label="인용구 쓰기">
+    <Frame scale={scale} onClose={dismiss} label="인용구 쓰기">
       <form
         onSubmit={(e) => {
           e.preventDefault();

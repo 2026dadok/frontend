@@ -10,6 +10,7 @@ import { QuoteAddModal } from "../quote/QuoteModals";
 import { addQuote } from "../quote/quoteStore";
 import { addStudyTime, fetchGoalTime, saveReadPages } from "./timerApi";
 import { recordReadPages } from "../review/reviewExtras";
+import { clearTimer, loadTimer, saveTimer } from "./timerSession";
 import { AskMascot } from "../../components/Mascots";
 import { clearPendingRead, markPendingRead, savePendingRead } from "./pendingRead";
 import { isLoggedIn } from "../../api/client";
@@ -51,9 +52,9 @@ const formatRemain = (sec) => {
 };
 
 // 읽은 시간(초). running 이 true 인 동안 올라간다. 탭이 백그라운드여도 실제 흐른 시간으로 센다
-const useStopwatch = (running) => {
-  const [elapsed, setElapsed] = useState(0);
-  const base = useRef(0);
+const useStopwatch = (running, initial = 0) => {
+  const [elapsed, setElapsed] = useState(initial);
+  const base = useRef(initial);
   useEffect(() => {
     if (!running) return undefined;
     const startedAt = Date.now();
@@ -81,28 +82,31 @@ const NoteIcon = () => (
 const Timer = () => {
   const scale = useScreenScale();
   const navigate = useNavigate();
-  const passedBook = useLocation().state?.book ?? null;
+  const location = useLocation();
+  const passedBook = location.state?.book ?? null;
+  const [restored] = useState(() => loadTimer(location.key)); // 새로고침 전에 읽던 기록 (없으면 null)
   // 서재에 담은 뒤 서버 책 번호가 채워진 책. 담기 전에는 넘겨받은 책 그대로
-  const [shelfBook, setShelfBook] = useState(null);
+  const [shelfBook, setShelfBook] = useState(restored?.shelfBook ?? null);
   const book = shelfBook ?? passedBook;
 
-  const [step, setStep] = useState("setup"); // setup | reading | askClose | pages | howRecord
-  const [savedBook, setSavedBook] = useState(null); // 쪽수까지 저장한 책 (서버 번호가 채워진 값)
+  const [step, setStep] = useState(restored?.step ?? "setup"); // setup | reading | askClose | pages | howRecord
+  const [savedBook, setSavedBook] = useState(restored?.savedBook ?? null); // 쪽수까지 저장한 책 (서버 번호가 채워진 값)
+  const sentSecondsRef = useRef(restored?.sentSeconds ?? 0); // 서버에 이미 저장한 읽은 시간(초). 다시 저장할 때 두 번 더해지지 않게 뺀다
   // 목표 시간 "HH:MM". 서버(내 정보의 목표 시간)에서 받기 전에는 null → 시간 칸 자리에 스켈레톤
   // (기본값 00:30 을 먼저 보였다가 저장된 값으로 바뀌면 헷갈려서, 받은 뒤에 한 번에 보여준다. 실패하면 00:30)
-  const [goal, setGoal] = useState(null);
-  const [running, setRunning] = useState(false);
-  const elapsed = useStopwatch(running);
-  const [clockHidden, setClockHidden] = useState(false);
+  const [goal, setGoal] = useState(restored?.goal ?? null);
+  const [running, setRunning] = useState(restored?.running ?? false);
+  const elapsed = useStopwatch(running, restored?.elapsed);
+  const [clockHidden, setClockHidden] = useState(restored?.clockHidden ?? false);
   const [adding, setAdding] = useState(null); // 시간 추가 입력 중이면 "HH:MM"
-  const [page, setPage] = useState("");
+  const [page, setPage] = useState(restored?.page ?? "");
   const [saving, setSaving] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [toast, showToast] = useToast();
 
   // 목표 시간 응답(내 정보에 저장한 목표 시간)이 늦게 와도, 이미 읽기를 시작했거나 칸을 눌러 고치기 시작했으면 덮어쓰지 않는다
   // (서버가 느리면 칸을 누른 뒤에 값이 와서 00:30 이 저장된 목표 시간으로 갑자기 바뀌었다)
-  const goalTouchedRef = useRef(false);
+  const goalTouchedRef = useRef(Boolean(restored));
   useEffect(() => {
     let alive = true;
     fetchGoalTime().then((value) => {
@@ -112,6 +116,13 @@ const Timer = () => {
       alive = false;
     };
   }, []);
+
+  // 읽기를 시작한 뒤의 상태를 남겨 둔다 (새로고침해도 이어 가게). 화면을 벗어나면 지운다
+  useEffect(() => {
+    if (step === "setup") return;
+    saveTimer({ key: location.key, step, goal, elapsed, running, clockHidden, page, shelfBook, savedBook, sentSeconds: sentSecondsRef.current });
+  }, [location.key, step, goal, elapsed, running, clockHidden, page, shelfBook, savedBook, saving]);
+  useEffect(() => clearTimer, []);
 
   const goalSeconds = goal ? toSeconds(goal) : 0;
   const reached = elapsed >= goalSeconds;
@@ -168,16 +179,13 @@ const Timer = () => {
       showToast(total ? `1 ~ ${total} 사이의 쪽수를 입력해주세요.` : "읽은 쪽수를 입력해주세요.");
       return;
     }
-    // 책을 읽었으면 지난번 쪽수보다 더 나가야 한다 (같은 쪽은 받지 않는다. 서버도 낮은 쪽수는 받지 않는다)
+    // 지난번보다 낮은 쪽수는 받지 않는다 (서버도 받지 않는다). 같은 쪽이면 읽은 시간만 저장한다
     const minPage = Number(book.readPage) || 0;
-    if (readPage <= minPage) {
-      if (total && minPage >= total) {
-        showToast("이미 마지막 쪽까지 읽은 책이에요.");
-        return;
-      }
-      showToast(`지난번에 ${minPage}쪽까지 읽었어요. ${minPage + 1}쪽 이상으로 입력해주세요.`);
+    if (readPage < minPage) {
+      showToast(`지난번에 ${minPage}쪽까지 읽었어요. ${minPage}쪽 이상으로 입력해주세요.`);
       return;
     }
+    const samePage = readPage === minPage;
     setSaving(true);
     const done = showLoadingToast("읽은 기록을 남기는 중...");
     // 읽은 시간·쪽수는 서버의 책 번호로 저장한다. 서재에 없는 책(책 검색의 '바로 읽기')이면 먼저 나의 서재에 담는다
@@ -189,14 +197,17 @@ const Timer = () => {
       return;
     }
     const seconds = Math.round(elapsed); // 서버에는 초 단위로 보낸다
+    const unsent = Math.max(0, seconds - sentSecondsRef.current);
     // 저장 중에 로그인이 만료되면 로그인 화면으로 넘어가므로, 보내기 전에 기록을 보관해 둔다 (다시 로그인하면 전송)
-    savePendingRead({ bookId: target.serverBookId, jointId: target.jointId, seconds, readPage });
+    savePendingRead({ bookId: target.serverBookId, jointId: target.jointId, seconds: unsent, readPage });
+    if (!unsent) markPendingRead("time");
+    if (samePage) markPendingRead("pages");
     const [timeSaved, pagesSaved] = await Promise.all([
-      addStudyTime(target.serverBookId, seconds).then((ok) => {
+      !unsent || addStudyTime(target.serverBookId, unsent).then((ok) => {
         if (ok) markPendingRead("time");
         return ok;
       }),
-      saveReadPages(target, readPage).then((ok) => {
+      samePage || saveReadPages(target, readPage).then((ok) => {
         if (ok) markPendingRead("pages");
         return ok;
       }),
@@ -205,19 +216,27 @@ const Timer = () => {
     setSaving(false);
     if (!isLoggedIn()) return; // 로그인 만료: 보관한 기록은 다시 로그인한 뒤 보낸다
     clearPendingRead();
-    if (!timeSaved && !pagesSaved) {
-      showToast("독서 기록을 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
+    if (timeSaved) sentSecondsRef.current = seconds;
+    // 쪽수를 저장하지 못했으면 읽은 것으로 남기지 않고, 이 화면에서 다시 저장하게 한다
+    if (!pagesSaved) {
+      showToast(timeSaved && unsent ? "시간은 저장했어요. 쪽수는 저장하지 못했으니 다시 눌러주세요." : "독서 기록을 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
       return;
     }
-    // 하나만 실패하면 다시 저장하면 다른 쪽이 중복되므로, 알리고 넘어간다
-    if (!timeSaved) alert("읽은 쪽수는 저장했지만 읽은 시간은 저장하지 못했어요.");
-    if (!pagesSaved) alert("읽은 시간은 저장했지만 쪽수는 저장하지 못했어요.");
+    if (!timeSaved) {
+      if (samePage) {
+        showToast("읽은 시간을 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
+        return;
+      }
+      alert("읽은 쪽수는 저장했지만 읽은 시간은 저장하지 못했어요.");
+    }
     // 감상문 카드에 "몇 쪽부터 몇 쪽까지" 보여주려고 기록해 둔다 (지난번에 멈춘 쪽 ~ 오늘 쪽수)
     // 공동서재 책은 같은 책이 나의 서재에 있어도 공동서재의 읽은 쪽을 쓴다
     const mine = Number.isInteger(target.jointId) ? null : findInMyLibrary(target);
     const lastPage = mine?.readPage ?? target.readPage ?? 0;
-    recordReadPages(target, lastPage, readPage);
-    updateReadPage(target, readPage);
+    if (!samePage) {
+      recordReadPages(target, lastPage, readPage);
+      updateReadPage(target, readPage);
+    }
     // AI 감상문: 나의 서재 책은 내 서재 칸 번호(lib_book_id)가 있어야 하고, 공동서재 책은 공동서재 번호로 만든다.
     // 둘 다 없으면 바로 쓰기 창으로
     if (!Number.isInteger(target.jointId) && !Number.isInteger(target.libBookId)) {
@@ -337,6 +356,7 @@ const Timer = () => {
           />
           <div className="tm-buttons">
             <button type="submit" disabled={saving}>마무리 하기</button>
+            <button type="button" disabled={saving} onClick={keepReading}>이어 읽기</button>
           </div>
         </form>
       );
