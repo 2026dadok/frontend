@@ -9,6 +9,8 @@ import { searchBooks } from "../bookSearch/bookSearchApi";
 import { getMe } from "../bookSearch/bookStore";
 
 const COMPETITOR_BOOKS_MAX = 5;
+// 순위 응답은 참가자가 많을수록 느려진다 (11명에 약 6초). 기본 10초보다 오래 기다린다
+const TIMEOUT_MS = 30000;
 
 const toNumber = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
 
@@ -80,7 +82,7 @@ const toLastWeek = (raw) => {
 // 서버가 없거나 실패하면 null (화면은 "불러오지 못했어요"를 보여준다)
 const requestCompetition = async () => {
   try {
-    const res = await apiFetch("/main/week_competition", { headers: authHeaders() });
+    const res = await apiFetch("/main/week_competition", { headers: authHeaders(), timeout: TIMEOUT_MS });
     if (!res.ok) return null;
     return (await res.json()) ?? null;
   } catch {

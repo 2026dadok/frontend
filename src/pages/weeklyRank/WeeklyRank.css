@@ -98,3 +98,13 @@
 .rk-skel-pages { width: 90px; height: 18px; }
 .rk-skel-button { display: block; height: 37px; border-radius: 18px; }
 .rk-skel-track { flex: 1; height: 10px; border-radius: 5px; }
+
+.rk-retry {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 24px;
+  background: #e3f8ec;
+  font: inherit;
+  color: #222;
+  cursor: pointer;
+}

@@ -131,6 +131,7 @@ const WeeklyRank = () => {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const myImage = useMyImage("profile"); // 마이페이지에서 바꾼 내 프로필 사진
+  const [attempt, setAttempt] = useState(0); // [다시 시도]를 누를 때마다 다시 불러온다
 
   useEffect(() => {
     let alive = true;
@@ -142,7 +143,12 @@ const WeeklyRank = () => {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setData(null);
+    setAttempt((n) => n + 1);
+  };
 
   const openBook = (book) => navigate(`${PATHS.search}?view=detail`, { state: { book } });
   const readNow = () => navigate(PATHS.timer, { state: { book: data.readingBook } });
@@ -204,7 +210,12 @@ const WeeklyRank = () => {
               </>
             )}
             {data?.needLogin && <p className="rk-ranking-empty">로그인이 필요해요.</p>}
-            {data?.failed && <p className="rk-ranking-empty">순위를 불러오지 못했어요.</p>}
+            {data?.failed && (
+              <div className="rk-ranking-empty">
+                <p>순위를 불러오지 못했어요.</p>
+                <button type="button" className="rk-retry" onClick={retry}>다시 시도</button>
+              </div>
+            )}
             {data && !data.needLogin && !data.failed && (
               <>
                 <ul className="rk-mine">
