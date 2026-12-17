@@ -64,6 +64,7 @@
 .quote-row-menu button:hover { background: #f1f1f1; }
 
 /* 맨 아래 + 칸 */
+.quote-list .quote-skel { display: block; flex: none; height: 90px; border-radius: 28px; } /* 불러오는 동안의 인용구 줄 */
 .quote-add { height: 90px; padding: 8px; /* 인용구 줄과 같은 높이 */ border: 0; border-radius: 28px; background: #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); }
 .quote-add span {
   display: flex; align-items: center; justify-content: center; height: 100%;

@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import useFitScale from "../../hooks/useFitScale";
 import useToast from "../../hooks/useToast";
 import { isLoggedIn } from "../../api/client";
-import { getMyLibrary, syncMyLibrary } from "../bookSearch/bookStore";
+import { getMyLibrary, onShelfFilled, syncMyLibrary } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { QuoteAddModal, QuoteDetailModal, QuoteEditModal } from "./QuoteModals";
+import { Skeleton } from "../../components/Skeleton";
 import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { addQuote, formatFull, formatShort, getQuotes, removeQuote, syncQuotes, toggleFavorite, updateQuote } from "./quoteStore";
 import "../bookSearch/BookSearch.css"; // 알림창(.bs-toast)과 오른쪽 위 XP(.bs-xp) 모양을 같이 쓴다
@@ -73,6 +74,7 @@ const Quote = () => {
   const scale = useFitScale({ fitHeight: false }); // 위아래로 스크롤되는 페이지라 가로 폭만 맞춘다
 
   const [version, setVersion] = useState(0); // 저장·삭제 뒤 목록을 다시 읽기 위한 값
+  const [loading, setLoading] = useState(true); // 서버 목록을 받기 전인지
   const [sort, setSort] = useState("latest");
   const [menuId, setMenuId] = useState(null);
   const [detailId, setDetailId] = useState(null);
@@ -96,11 +98,18 @@ const Quote = () => {
   // 서버의 인용구 목록(GET /bookstore/note_page)과 서재(인용구를 쓸 책 고르기용)를 받아 온다
   useEffect(() => {
     let alive = true;
-    Promise.all([syncQuotes(), syncMyLibrary()]).then(() => alive && setVersion((v) => v + 1));
+    // 서재의 장르·표지 채우기(YES24 검색)는 기다리지 않는다
+    Promise.all([syncQuotes(), syncMyLibrary({ quick: true })]).finally(() => {
+      if (!alive) return;
+      setLoading(false);
+      setVersion((v) => v + 1);
+    });
     return () => {
       alive = false;
     };
   }, []);
+
+  useEffect(() => onShelfFilled(() => setVersion((v) => v + 1)), []); // 빠진 표지가 채워지면 다시 읽는다
 
   // ••• 메뉴 밖을 누르거나 Esc 를 누르면 닫는다
   useEffect(() => {
@@ -198,7 +207,8 @@ const Quote = () => {
             ))}
           </div>
 
-          <div className="quote-list">
+          <div className="quote-list" aria-busy={loading && quotes.length === 0}>
+            {loading && quotes.length === 0 && Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="quote-skel" />)}
             {quotes.map((q) => (
               <QuoteRow
                 key={q.id}

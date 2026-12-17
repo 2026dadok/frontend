@@ -97,7 +97,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
   const intro = book.intro ?? ""; // 주간 경쟁에서 오는 책은 소개가 없을 수 있다
   const foldable = intro.length > INTRO_FOLD_LENGTH;
 
-  // 등록·수정을 기다리는 동안 다시 눌러도 한 번만 보낸다
+  // 등록·수정·삭제를 기다리는 동안 다시 눌러도 한 번만 보낸다
   const sendingRef = useRef(false);
   const submitReview = async () => {
     if (sendingRef.current) return;
@@ -141,8 +141,12 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
   // 내 리뷰 삭제 (DELETE /books/reviews). 서버가 지워줬을 때만 화면에서도 지운다
   const removeReview = async () => {
     setMenuOpen(false);
-    if (!window.confirm("내 리뷰를 삭제할까요?")) return;
+    if (sendingRef.current || !window.confirm("내 리뷰를 삭제할까요?")) return;
+    sendingRef.current = true;
+    const done = showLoadingToast("리뷰를 지우는 중...");
     const next = await deleteMyReview(book.id);
+    await done();
+    sendingRef.current = false;
     if (!next) {
       showToast("리뷰를 삭제하지 못했어요.");
       return;

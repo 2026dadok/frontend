@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Skeleton } from "../../components/Skeleton";
 import CompleteBadge from "../../components/CompleteBadge";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PATHS } from "../../routes";
@@ -79,6 +80,7 @@ const Library = () => {
   const tab = params.get("tab") === "shared" ? "shared" : "my";
 
   const [version, setVersion] = useState(0); // 삭제 후 목록을 다시 읽기 위한 값
+  const [loading, setLoading] = useState(true); // 서버 목록을 받기 전인지
   const books = useMemo(
     () => (tab === "my" ? getMyLibrary() : getSharedLibrary()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -103,7 +105,11 @@ const Library = () => {
   // 서버의 서재·공동서재 목록과 달력 기록을 받아 온다 (받기 전에는 브라우저 사본으로 그린다)
   useEffect(() => {
     let alive = true;
-    Promise.all([syncMyLibrary({ quick: true }), syncSharedLibrary({ quick: true })]).then(() => alive && setVersion((v) => v + 1));
+    Promise.all([syncMyLibrary({ quick: true }), syncSharedLibrary({ quick: true })]).finally(() => {
+      if (!alive) return;
+      setLoading(false);
+      setVersion((v) => v + 1);
+    });
     fetchReadingLog().then((value) => alive && setLog(value));
     return () => {
       alive = false;
@@ -253,8 +259,12 @@ const Library = () => {
                 className="lib-books"
                 // 화살표가 있으면 화살표 사이에서, 한 쪽짜리(화살표 없음)면 카드 전체에서 양쪽 여백을 같게
                 style={{ paddingLeft: (lastPage === 0 ? shelfInnerW - fullRowW : shelfInnerW - ARROW_SPACE * 2 - fullRowW) / 2 }}
+                aria-busy={loading && books.length === 0}
               >
-                {pageItems.map((book, i) =>
+                {/* 받는 중이고 보여줄 사본도 없으면, 책이 없는 것처럼 보이지 않게 책 자리를 비워 둔다 */}
+                {loading && books.length === 0
+                  ? Array.from({ length: slotsPerPage }, (_, i) => <Skeleton key={i} className="lib-skel" />)
+                  : pageItems.map((book, i) =>
                   book ? (
                     // 메뉴는 책 오른쪽에 연다. 맨 오른쪽 칸만 화면 밖으로 나가지 않게 왼쪽에 연다
                     <div key={menuKey(book)} className={`lib-book-wrap ${slotsPerPage > 1 && i === slotsPerPage - 1 ? "flip" : ""}`}>
@@ -298,7 +308,7 @@ const Library = () => {
                       <span>+</span>
                     </Link>
                   )
-                )}
+                    )}
               </div>
               <Arrow direction="next" hidden={currentPage >= lastPage} onClick={() => { setPage(currentPage + 1); setMenuId(null); }} />
             </div>
