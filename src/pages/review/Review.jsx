@@ -78,7 +78,7 @@ const Review = () => {
   const [firstBook, setFirstBook] = useState(() => getMyLibrary()[0] ?? getSharedLibrary()[0] ?? null);
   // 새로 열어서 메모리에 서재가 없으면 서버에서 받아 첫 책을 고른다
   useEffect(() => {
-    if (location.state?.book || firstBook) return undefined;
+    if (stateBook || firstBook) return undefined;
     let alive = true;
     Promise.all([syncMyLibrary(), syncSharedLibrary()]).then(([mine, shared]) => alive && setFirstBook(mine[0] ?? shared[0] ?? null));
     return () => {
@@ -86,7 +86,10 @@ const Review = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const passedBook = location.state?.book ?? firstBook;
+  // 화면을 연 때의 책을 그대로 쓴다. 뒤로 가기 확인에서 [취소]하면 location.state 가 새 객체로 다시 와서,
+  // 그때마다 다시 받으면 고치던 감상문이 닫힌다 (다른 책으로 가면 아래 ReviewPage 가 새로 그린다)
+  const [stateBook] = useState(() => location.state?.book ?? null);
+  const passedBook = stateBook ?? firstBook;
   // 서버에서 새로 받은 진행도. 넘겨받은 책의 읽은 쪽·완독 여부는 옛날 값일 수 있어서 덮어쓴다
   const [progress, setProgress] = useState(null);
   const book = useMemo(() => (passedBook && progress ? { ...passedBook, ...progress } : passedBook), [passedBook, progress]);

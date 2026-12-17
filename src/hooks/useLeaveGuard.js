@@ -4,19 +4,20 @@ import { useEffect } from "react";
 // 지금 화면의 방문 기록을 하나 더 쌓아 두면, 뒤로 가기를 눌러도 같은 화면에 머물러서 그때 물어볼 수 있다.
 // (BrowserRouter 에는 이동을 막는 기능이 없다)
 let message = ""; // 지금 물어볼 말. 비어 있으면 지킬 것이 없다
-let guard = null; // 쌓아 둔 기록 { idx, key }
+const guards = new Map(); // 쌓아 둔 기록: idx → key (타이머에서 감상문으로 넘어가면 두 개가 된다)
 
 const push = () => {
   const state = window.history.state;
   if (!state?.guard) window.history.pushState({ ...state, idx: (state?.idx ?? 0) + 1, guard: true }, "");
-  guard = { idx: window.history.state.idx, key: window.history.state.key };
+  guards.set(window.history.state.idx, window.history.state.key);
 };
 
 const onPop = (event) => {
   const state = event.state;
-  if (!guard || state?.guard || state?.idx !== guard.idx - 1 || state?.key !== guard.key) return;
+  // 쌓아 둔 기록에서 한 칸 뒤(원래 화면)로 온 경우만
+  if (!state?.key || state.guard || guards.get(state.idx + 1) !== state.key) return;
   if (!message || window.confirm(message)) {
-    guard = null;
+    guards.delete(state.idx + 1);
     window.history.back(); // 쌓아 둔 기록만큼 한 번 더 뒤로
   } else push();
 };
