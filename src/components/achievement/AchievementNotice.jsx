@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { subscribeAchievements } from "./achievementBus";
-import trophyIcon from "../../images/icon-rank.png";
+import trophyIcon from "../../images/icon-rank.webp";
 import "./AchievementNotice.css";
 
 // 업적을 달성하면 화면 가운데에 뜨는 창. [확인] 또는 Esc 로 닫는다.

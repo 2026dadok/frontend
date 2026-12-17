@@ -3,7 +3,7 @@ import { SkelImg, Skeleton } from "../../components/Skeleton";
 
 const GRID_SKELETONS = 8; // 불러오는 동안 보여줄 책 자리 수 (두 줄)
 import { GENRE_OPTIONS } from "./genres";
-import mascotImg from "../../images/v.png";
+import mascotImg from "../../images/v.webp";
 
 // 1번 화면: 베스트셀러 목록. 한 쪽에 4줄 × 5칸(20권)씩, 아래 쪽 번호로 넘긴다
 const BookList = ({ list, genre, onGenreChange, onOpen }) => {

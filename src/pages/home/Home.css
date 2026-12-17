@@ -63,7 +63,7 @@
 a.home-shelf-book { display: block; cursor: pointer; }
 .home-shelf-book img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: var(--book-radius); box-shadow: 0 2px 6px rgba(0,0,0,.15); } /* 다른 화면 책 표지처럼 모서리를 둥글게 */
 .home-badge {
-  position: absolute; top: -22px; right: -22px; width: 58px; height: 70px; /* 완독 뱃지(wandok.png): 가로:세로 = 470:565 */
+  position: absolute; top: -22px; right: -22px; width: 58px; height: 70px; /* 완독 뱃지(wandok.webp): 가로:세로 = 470:565 */
   background: #f4c84a; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 50%;
 }
 .home-shelf-add {

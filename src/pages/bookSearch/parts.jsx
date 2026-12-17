@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchTotalXp } from "../home/homeApi";
-import xpIcon from "../../images/icon-xp.png";
+import xpIcon from "../../images/icon-xp.webp";
 
 // 책 검색 페이지 여러 화면에서 같이 쓰는 작은 컴포넌트 모음.
 

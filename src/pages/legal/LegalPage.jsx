@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { PATHS } from "../../routes";
 import SiteFooter from "../landing/SiteFooter";
 import { EFFECTIVE_DATE } from "./legalDocs";
-import glyphImg from "../../images/dadok-glyph.png";
+import glyphImg from "../../images/dadok-glyph.webp";
 import "../landing/Landing.css"; // 첫 화면과 같은 배경·푸터
 import "./Legal.css";
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { subscribeXpToast } from "./xpToastBus";
-import xpIcon from "../../images/icon-xp.png";
+import xpIcon from "../../images/icon-xp.webp";
 import "./XpToast.css";
 
 const SHOW_MS = 3000;

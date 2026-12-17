@@ -15,11 +15,11 @@ import { getDraft } from "../review/reviewExtras";
 import { SkelImg, Skeleton } from "../../components/Skeleton";
 import "./Home.css";
 
-import xpIcon from "../../images/icon-xp.png";
-import calendarIcon from "../../images/icon-calendar.png";
-import giftBigIcon from "../../images/icon-gift-big.png";
-import giftSmallIcon from "../../images/icon-gift.png";
-import mascotImg from "../../images/mascot.png";
+import xpIcon from "../../images/icon-xp.webp";
+import calendarIcon from "../../images/icon-calendar.webp";
+import giftBigIcon from "../../images/icon-gift-big.webp";
+import giftSmallIcon from "../../images/icon-gift.webp";
+import mascotImg from "../../images/mascot.webp";
 
 const SHELF_MAX_BOOKS = 5; // 책 최대 5권 + 항상 마지막에 + 칸
 const SHELF_SKELETONS = 3; // 서재를 불러오는 동안 보여줄 책 자리 수

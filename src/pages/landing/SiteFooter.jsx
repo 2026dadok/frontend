@@ -1,9 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
 import { PATHS } from "../../routes";
-import glyphImg from "../../images/dadok-glyph.png";
-import daImg from "../../images/da.png";
-import dokImg from "../../images/dok.png";
-import githubImg from "../../images/github.png";
+import glyphImg from "../../images/dadok-glyph.webp";
+import daImg from "../../images/da.webp";
+import dokImg from "../../images/dok.webp";
+import githubImg from "../../images/github.webp";
 
 const GITHUB_URL = "https://github.com/2026dadok"; // 팀 organization
 

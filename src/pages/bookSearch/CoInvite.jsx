@@ -1,5 +1,5 @@
 import { useState } from "react";
-import mascotImg from "../../images/mascot.png";
+import mascotImg from "../../images/mascot.webp";
 
 // 5·6번 화면: 같이 읽을 친구 초대 (6번은 같은 화면 위에 토스트만 뜬다)
 const CoInvite = ({ book, busy, onSubmit, showToast }) => {

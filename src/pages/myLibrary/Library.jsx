@@ -11,8 +11,8 @@ import { getMyLibrary, getSharedLibrary, onShelfFilled, removeFromMyLibrary, syn
 import ReadingCalendar from "./ReadingCalendar";
 import calArrowImg from "../../images/cal-arrow.svg";
 import { fetchReadingLog } from "./libraryApi";
-import moleImg from "../../images/dokddage.png";
-import statusIcon from "../../images/icon-rank.png";
+import moleImg from "../../images/dokddage.webp";
+import statusIcon from "../../images/icon-rank.webp";
 import "../bookSearch/BookSearch.css"; // 화면 틀(.bs, .bs-stage, .bs-canvas, .bs-search, .bs-xp)을 책 검색과 같이 쓴다
 import "./Library.css";
 

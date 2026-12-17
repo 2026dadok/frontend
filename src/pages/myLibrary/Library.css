@@ -127,5 +127,5 @@
 }
 .lib-cal-cell.empty { background: transparent; box-sizing: border-box; border: 1.5px dashed #f8dfe1; } /* 올해가 아닌 칸: 테두리만 그려 자리만 채운다 */
 
-/* 두더지: dokddage.png 를 좌우로 뒤집어서 쓴다 */
+/* 두더지: dokddage.webp 를 좌우로 뒤집어서 쓴다 */
 .lib-mole { position: absolute; z-index: 1; right: 132px; bottom: 115px; width: 180px; transform: scaleX(-1); transform-origin: center; } /* 달력 카드 안 오른쪽 아래 */
