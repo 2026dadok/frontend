@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PATHS } from "../../routes";
 import useToast from "../../hooks/useToast";
+import useLeaveGuard from "../../hooks/useLeaveGuard";
 import GoalTimeInput from "../../components/goalTime/GoalTimeInput";
 import { normalizeGoalTime } from "../../components/goalTime/goalTime";
 import { Toast } from "../bookSearch/parts";
@@ -123,6 +124,8 @@ const Timer = () => {
     saveTimer({ key: location.key, step, goal, elapsed, running, clockHidden, page, shelfBook, savedBook, sentSeconds: sentSecondsRef.current });
   }, [location.key, step, goal, elapsed, running, clockHidden, page, shelfBook, savedBook, saving]);
   useEffect(() => clearTimer, []);
+  // 저장하기 전에 뒤로 가기로 나가면 읽던 시간이 사라진다 (새로고침은 이어진다)
+  useLeaveGuard(["reading", "askClose", "pages"].includes(step) ? "지금 나가면 읽던 시간이 저장되지 않아요. 나갈까요?" : "");
 
   const goalSeconds = goal ? toSeconds(goal) : 0;
   const reached = elapsed >= goalSeconds;

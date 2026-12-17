@@ -1,5 +1,6 @@
 import { useState } from "react";
 import useEscape from "../../hooks/useEscape";
+import useLeaveGuard from "../../hooks/useLeaveGuard";
 import { formatDate } from "./format";
 import { pageRangeOf, startPageOf } from "./reviewExtras";
 
@@ -43,6 +44,7 @@ export const CommentaryDetailModal = ({ scale, label, entry, range, saving, onSa
     if (!editing || content === entry.content || window.confirm("고치던 글이 사라져요. 닫을까요?")) onClose();
   };
   useEscape(dismiss);
+  useLeaveGuard(editing && content !== entry.content ? "고치던 글이 사라져요. 나갈까요?" : "", { unload: true });
   const text = content.trim();
 
   // 다른 일차로 넘어가면 고치던 것은 접는다
@@ -127,6 +129,7 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
   const [content, setContent] = useState("");
   const range = pageRangeOf(book);
   const text = content.trim();
+  useLeaveGuard(text ? "쓰던 감상문이 사라져요. 나갈까요?" : "", { unload: true });
   // 타이머로 오늘 쪽수를 저장하지 않고 바로 쓰러 왔으면, 오늘 읽은 쪽수(시작 - 끝)를 여기서 받는다 (피그마: 제목 옆 "36 - 58쪽")
   const askPages = !range;
   // 시작 쪽은 이전 감상문의 마지막 쪽으로 고정한다 (고칠 수 없음). 커서는 끝 쪽 칸에서 시작한다

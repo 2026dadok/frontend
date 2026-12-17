@@ -1,0 +1,25 @@
+.server-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 2000;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px 12px 22px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  white-space: nowrap;
+  font-size: 15px;
+}
+.server-notice p { margin: 0; }
+.server-notice button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: #e3f8ec;
+  font: inherit;
+  cursor: pointer;
+}

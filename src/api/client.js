@@ -11,6 +11,7 @@ import {
 } from "./session";
 import { PATHS } from "../routes";
 import { showAchievements } from "../components/achievement/achievementBus";
+import { reportServerDown } from "../components/serverNotice/serverNoticeBus";
 
 // 서버가 이 시간 안에 답하지 않으면 포기한다 (안 그러면 화면이 "불러오는 중"에서 멈춘다)
 const TIMEOUT_MS = 10000;
@@ -128,8 +129,10 @@ export const requestServer = async (method, url, body) => {
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);
+    if (method === "GET" && res.status >= 500) reportServerDown();
     return { ok: res.ok, status: res.status, data };
   } catch {
+    if (method === "GET") reportServerDown(); // 저장 실패는 각 화면이 알린다
     return { ok: false, status: 0, data: null };
   }
 };

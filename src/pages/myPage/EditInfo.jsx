@@ -13,6 +13,9 @@ import "../bookSearch/BookSearch.css"; // .bs 버튼·알림 스타일을 같이
 import "./MyPage.css";
 
 const GO_BACK_MS = 800;
+const NAME_MAX = 10; // 가입 화면과 같게
+const MIN_BIRTHDATE = "1926-01-01"; // 가입 화면에서 고를 수 있는 가장 이른 해
+const today = () => new Date().toLocaleDateString("sv-SE"); // yyyy-MM-dd
 
 // 직접 올린 사진인지. 사진이 없으면 서버는 기본 이미지 주소(/images/default-*.png)를 준다
 const isCustomImage = (url) => Boolean(url) && !String(url).includes("/images/default-");
@@ -112,6 +115,15 @@ const EditInfo = () => {
       showToast("이름을 입력해주세요.");
       return;
     }
+    if (form.name.trim().length > NAME_MAX) {
+      showToast(`이름은 ${NAME_MAX}글자 이내로 입력해주세요.`);
+      return;
+    }
+    // 날짜 칸을 덜 채우면 값이 "" 이 된다
+    if (!form.birthdate || form.birthdate < MIN_BIRTHDATE || form.birthdate > today()) {
+      showToast("올바른 생년월일을 입력해주세요.");
+      return;
+    }
     const goalTime = normalizeGoalTime(form.goalTime);
     if (goalTime === "00:00") {
       showToast("목표 독서시간을 입력해주세요.");
@@ -164,10 +176,10 @@ const EditInfo = () => {
               <section className="ei-section">
                 <h2>기본 정보</h2>
                 <Field label="이름" icon="person">
-                  <input type="text" value={form.name} onChange={(e) => update("name", e.target.value)} />
+                  <input type="text" value={form.name} maxLength={NAME_MAX} onChange={(e) => update("name", e.target.value)} />
                 </Field>
                 <Field label="생년월일" icon="calendar">
-                  <input type="date" value={form.birthdate} onChange={(e) => update("birthdate", e.target.value)} />
+                  <input type="date" value={form.birthdate} min={MIN_BIRTHDATE} max={today()} onChange={(e) => update("birthdate", e.target.value)} />
                 </Field>
                 <Field label="목표 독서시간" icon="clock">
                   <GoalTimeInput className="ei-time" value={form.goalTime} onChange={(v) => update("goalTime", v)} />

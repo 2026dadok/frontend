@@ -1,3 +1,4 @@
+import ServerNotice from "./components/serverNotice/ServerNotice";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { PATHS } from "./routes";
 import { startSession } from "./api/session";
@@ -97,6 +98,7 @@ const App = () => (
   <BrowserRouter>
     {/* 업적 알림은 어느 화면(사이드바가 없는 타이머 포함)에서도 뜨고, 화면을 옮겨도 남는다 */}
     <AchievementNotice />
+    <ServerNotice />
     <Routes>
       <Route path="/" element={<Start />} />
       <Route path={PATHS.guest} element={<Landing />} />
