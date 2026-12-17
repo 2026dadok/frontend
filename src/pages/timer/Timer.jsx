@@ -17,7 +17,7 @@ import { clearPendingRead, markPendingRead, savePendingRead } from "./pendingRea
 import { isLoggedIn } from "../../api/client";
 import XpToast from "../../components/xpToast/XpToast";
 import { showLoadingToast } from "../../components/xpToast/xpToastBus";
-import moleImg from "../../images/dokddage.png";
+import moleImg from "../../images/dokddage.webp";
 import "../bookSearch/BookSearch.css"; // .bs 버튼·알림 스타일을 같이 쓴다
 import "../quote/Quote.css"; // 인용구 쓰기 팝업
 import "./Timer.css";

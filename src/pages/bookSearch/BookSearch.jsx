@@ -13,7 +13,7 @@ import CoInvite from "./CoInvite";
 import useFitScale from "../../hooks/useFitScale";
 import useToast from "../../hooks/useToast";
 import { showLoadingToast } from "../../components/xpToast/xpToastBus";
-import backIcon from "../../images/back.png";
+import backIcon from "../../images/back.webp";
 import "./BookSearch.css";
 
 const START_TOAST_MS = 2500;

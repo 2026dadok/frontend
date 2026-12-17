@@ -21,7 +21,7 @@
 /* ───────── 첫 화면 ───────── */
 .ld-hero { padding: 72px 20px 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
 
-/* 로고. --h 는 글자 높이. 위치·크기 비율은 원래 로고 이미지(dadokdadok.png)를 재서 맞췄다 */
+/* 로고. --h 는 글자 높이. 위치·크기 비율은 원래 로고 이미지(dadokdadok.webp)를 재서 맞췄다 */
 .ld-logo { --h: 155px; display: flex; align-items: center; height: var(--h); margin: 0; }
 /* 앞 글자: '다'(왼쪽에서) + '독'(오른쪽에서, 위에 겹침). 세 이미지 모두 글자 상자와 같은 크기라 제자리에 딱 겹친다 */
 .ld-logo-glyph { position: relative; flex: none; width: calc(var(--h) * 1.044); height: var(--h); }
