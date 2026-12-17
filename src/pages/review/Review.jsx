@@ -5,11 +5,12 @@ import { PATHS } from "../../routes";
 import useFitScale from "../../hooks/useFitScale";
 import useToast from "../../hooks/useToast";
 import { fetchBookIntro } from "../bookSearch/bookSearchApi";
-import { addCommentary, canEditCommentary, getCommentaries, getMyLibrary, getSharedLibrary, syncCommentaries, syncMyLibrary, syncSharedLibrary, updateCommentary, updateShelfBook } from "../bookSearch/bookStore";
+import { addCommentary, canEditCommentary, getCommentaries, getMyLibrary, getSharedLibrary, syncCommentaries, syncMyLibrary, syncProgress, syncSharedLibrary, updateCommentary, updateReadPage, updateShelfBook } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { CommentaryDetailModal, CommentaryWriteModal } from "./ReviewModals";
 import { attachReadPages, canWriteToday, clearDraft, countDays, isJointBook, pageRangeOf, recordReadPages } from "./reviewExtras";
 import { saveReadPages } from "../timer/timerApi";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { formatDate } from "./format";
 import mascotImg from "../../images/mascot.png";
 import "../bookSearch/BookSearch.css"; // 알림창(.bs-toast)과 오른쪽 위 XP(.bs-xp) 모양을 같이 쓴다
@@ -85,14 +86,14 @@ const Review = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const book = location.state?.book ?? firstBook;
+  const passedBook = location.state?.book ?? firstBook;
+  // 서버에서 새로 받은 진행도. 넘겨받은 책의 읽은 쪽·완독 여부는 옛날 값일 수 있어서 덮어쓴다
+  const [progress, setProgress] = useState(null);
+  const book = useMemo(() => (passedBook && progress ? { ...passedBook, ...progress } : passedBook), [passedBook, progress]);
 
   const [version, setVersion] = useState(0); // 감상문을 저장한 뒤 목록을 다시 읽기 위한 값
   const [toast, showToast] = useToast();
   const [saving, setSaving] = useState(false);
-  // 이 화면에서 저장한 쪽수. 같은 날 하나 더 쓸 때 시작 쪽이 이어지게 한다 (book 은 들어올 때 받은 값 그대로라서)
-  const [savedPage, setSavedPage] = useState(0);
-  const readPage = Math.max(Number(book?.readPage) || 0, savedPage);
   const [openId, setOpenId] = useState(null); // 전체 보기 팝업에 열린 감상문 (idOf)
 
   const entries = useMemo(() => {
@@ -106,21 +107,22 @@ const Review = () => {
   const [writeDay, setWriteDay] = useState(null);
   const wantsWrite = params.get("write") === "1" && !isFriend;
 
-  // 서버의 감상문(나 / 공동서재 친구)을 받아 오면 목록을 다시 그린다
+  // 서버의 감상문(나 / 공동서재 친구)과 진행도를 받아 오면 다시 그린다. 쓰기 창은 둘 다 받은 뒤에 연다
   useEffect(() => {
-    if (!book) return undefined;
+    if (!passedBook) return undefined;
     let alive = true;
-    syncCommentaries(book, isFriend ? "partner" : "me").then((list) => {
+    Promise.all([syncCommentaries(passedBook, isFriend ? "partner" : "me"), syncProgress(passedBook)]).then(([list, latest]) => {
       if (!alive) return;
+      if (latest) setProgress(latest);
       setVersion((v) => v + 1);
       if (!wantsWrite) return;
-      if (canWriteToday(book, list)) setWriteDay(countDays(book, list));
+      if (canWriteToday(passedBook, list)) setWriteDay(countDays(passedBook, list));
       else showToast("오늘의 감상문은 이미 작성했어요."); // 공동서재는 하루 한 번
     });
     return () => {
       alive = false;
     };
-  }, [book, isFriend, wantsWrite, showToast]);
+  }, [passedBook, isFriend, wantsWrite, showToast]);
 
   // 카드 목록 (큰 일차 → 작은 일차). entry 가 없으면 빈 카드다.
   //   오늘: 쓸 수 있으면 [감상문 쓰러가기] 카드 + 오늘 쓴 감상문들
@@ -195,32 +197,42 @@ const Review = () => {
   // pages: 쓰기 창에서 받은 오늘 읽은 쪽수 { from, to } (타이머로 이미 저장했으면 null)
   const submitCommentary = async (content, pages) => {
     setSaving(true);
+    const done = showLoadingToast("감상문을 적어내는 중...");
     // 감상문을 먼저 저장한다. 실패하면(글자 수 초과 등) 쪽수도 저장하지 않는다
     const { result, entry } = await addCommentary(book, writeDay, content);
-    if (result !== "saved") setSaving(false);
+    if (result !== "saved") {
+      await done();
+      setSaving(false);
+    }
     if (result === "duplicate") {
       showToast("오늘의 감상문은 이미 작성했어요.");
       return;
     }
+    if (result === "ended") {
+      showToast("끝난 공동서재에는 감상문을 더 쓸 수 없어요.");
+      return;
+    }
     if (result !== "saved") {
-      // TODO: 백엔드는 새 감상문을 아직 300자까지만 받는다 (고치기는 1000자). 1000자로 늘려 달라고 요청함
+      // 1000자를 받지 않는 예전 서버
       showToast(content.length > 300 ? "지금은 300자까지만 저장할 수 있어요." : "감상문을 저장하지 못했어요.");
       return;
     }
     // 감상문이 저장된 뒤에 읽은 쪽수를 서버(진행도)에 저장한다. 지난번과 같은 쪽이면 저장할 것이 없다
     let pagesFailed = false;
     if (pages) {
-      const last = readPage;
+      const last = Number(book.readPage) || 0;
       if (pages.to > last && !(await saveReadPages(book, pages.to))) {
         pagesFailed = true;
       } else {
-        recordReadPages(book, pages.from - 1, pages.to); // 감상문 카드에 "시작-끝쪽" 으로 붙는다
+        recordReadPages(book, pages.from, pages.to); // 감상문 카드에 "시작-끝쪽" 으로 붙는다
         if (pages.to > last) {
-          updateShelfBook(book.id, { readPage: pages.to });
-          setSavedPage(pages.to);
+          updateReadPage(book, pages.to);
+          setProgress((before) => ({ ...before, readPage: pages.to }));
+          syncProgress(book).then((latest) => latest && setProgress(latest)); // 완독 표시까지 서버 값으로
         }
       }
     }
+    await done();
     setSaving(false);
     attachReadPages(book, entry); // 지금까지 읽은 쪽수를 이 감상문에 붙인다
     clearDraft(book); // 이 책을 AI 감상문으로 쓰다 만 기록이 있으면 지운다 (오늘 감상문을 썼으니)
@@ -307,7 +319,7 @@ const Review = () => {
         />
       )}
       {writeDay !== null && (
-        <CommentaryWriteModal scale={scale} book={{ ...book, readPage }} day={writeDay} saving={saving} onSubmit={submitCommentary} onClose={() => setWriteDay(null)} />
+        <CommentaryWriteModal scale={scale} book={book} day={writeDay} saving={saving} onSubmit={submitCommentary} onClose={() => setWriteDay(null)} />
       )}
 
       <Toast message={toast} />

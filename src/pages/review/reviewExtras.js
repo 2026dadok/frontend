@@ -59,12 +59,19 @@ const formatRange = (range) => {
   return range.from && range.from !== range.to ? `${range.from}-${range.to}쪽` : `${range.to}쪽`;
 };
 
-// 쪽수를 저장했을 때: 지난번 쪽수(fromPage) 다음부터 toPage 까지 읽었다고 남긴다.
+// 새로 쓰는 감상문의 시작 쪽 = 이전 감상문의 마지막 쪽.
+// 이전 감상문의 쪽수를 모르면(새 탭 등) 서버에 저장된 마지막 쪽(readPage), 읽은 적이 없으면 1쪽
+export const startPageOf = (book) => {
+  const reviewed = Object.values(rangesOf(book).entries ?? {}).map((r) => Number(r?.to) || 0);
+  return Math.max(0, ...reviewed) || Math.max(1, Number(book?.readPage) || 0);
+};
+
+// 쪽수를 저장했을 때: startPage(지난번에 멈춘 쪽)부터 toPage 까지 읽었다고 남긴다.
 // 감상문을 쓰기 전에 여러 번 읽으면 처음 시작한 쪽 ~ 마지막 쪽으로 합친다
-export const recordReadPages = (book, fromPage, toPage) => {
+export const recordReadPages = (book, startPage, toPage) => {
   const to = Number(toPage);
   if (!Number.isInteger(to) || to < 1) return;
-  const from = Math.min(to, Math.max(1, (Number(fromPage) || 0) + 1));
+  const from = Math.min(to, Math.max(1, Number(startPage) || 0));
   const mine = rangesOf(book);
   const before = mine.pending;
   mine.pending = { from: before ? Math.min(before.from, from) : from, to: Math.max(before?.to ?? 0, to) };

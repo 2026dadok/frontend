@@ -10,7 +10,6 @@ import laptopImg from "../../images/laptop.webp";
 import myLibraryImg from "../../images/myLibrary.webp";
 import sharedLibraryImg from "../../images/sharedLibrary.png";
 import weeklyRankImg from "../../images/weeklyRank.png";
-import signUpImg from "../../images/signUp.png";
 import chooseImg from "../../images/choose.png";
 import recordImg from "../../images/record.png";
 import SiteFooter from "./SiteFooter";
@@ -82,9 +81,9 @@ const GuideIcon = ({ name }) => (
 );
 
 const GUIDES = [
-  { no: "01", icon: "person", title: "회원가입하기", text: "간단한 정보만 입력하고\n여정을 시작해요", image: signUpImg, width: 238 },
-  { no: "02", icon: "book", title: "책을 선택하고 읽기", text: "마음에 드는 책을 선택하고\n지금 바로 읽기 시작하세요", image: chooseImg, width: 251 },
-  { no: "03", icon: "write", title: "그 날을 기록하기", text: "나의 독서를 기록해요", image: recordImg, width: 189 },
+  { no: "01", icon: "book", title: "책을 선택하고 읽기", text: "마음에 드는 책을 선택하고\n지금 바로 읽기 시작하세요", image: chooseImg, width: 251 },
+  { no: "02", icon: "write", title: "그 날을 기록하기", text: "나의 독서를 기록해요", image: recordImg, width: 189 },
+  { no: "03", icon: "book", title: "시작이 힘들 때, 독다지와 함께", text: "감상문 쓰는 게 어려울 땐\n독다지와 같이 얘기하며", image: chooseImg, width: 251 },
 ];
 
 const NAV = [

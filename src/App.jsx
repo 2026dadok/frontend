@@ -7,6 +7,7 @@ import SignupFlow from "./pages/auth/SignupFlow";
 import LoginForm from "./pages/auth/LoginForm";
 import FindAccount from "./pages/auth/FindAccount";
 import Layout from "./components/layouts/layout";
+import AchievementNotice from "./components/achievement/AchievementNotice";
 import Home from "./pages/home/Home";
 import Quote from "./pages/quote/Quote";
 import Library from "./pages/myLibrary/Library";
@@ -46,7 +47,7 @@ const LoginPage = () => {
     <LoginForm
       onGoToSignup={() => navigate(PATHS.signup)}
       onFindAccount={() => navigate(PATHS.find)}
-      onLoginSuccess={(data) => {
+      onLoginSuccess={(data, autoLogin) => {
         // 백엔드 로그인 응답은 accessToken, refreshToken. ID 는 LoginForm 이 입력값으로 채워 넘긴다
         if (!data?.accessToken) {
           alert("로그인 응답에 토큰이 없습니다.");
@@ -57,7 +58,7 @@ const LoginPage = () => {
         const profile = { ...data };
         delete profile.accessToken;
         delete profile.refreshToken;
-        startSession({ token: data.accessToken, user: profile });
+        startSession({ token: data.accessToken, user: profile, autoLogin });
         // 로그인 만료로 저장하지 못한 독서 기록이 있으면 보낸다
         flushPendingRead().then((sent) => {
           if (sent) alert("로그인 전에 저장하지 못한 독서 기록을 저장했어요.");
@@ -80,6 +81,9 @@ const FindPage = () => {
   );
 };
 
+// 사이트 주소만 치고 들어온 경우: 로그인(자동 로그인 포함)돼 있으면 홈, 아니면 소개 화면
+const Start = () => <Navigate to={isLoggedIn() ? PATHS.main : PATHS.guest} replace />;
+
 // 로그인하지 않은 사람만 보는 화면 (로그인 화면)
 const GuestOnly = ({ children }) => (isLoggedIn() ? <Navigate to={PATHS.main} replace /> : children);
 
@@ -91,8 +95,10 @@ const RequireAuth = ({ children }) => {
 
 const App = () => (
   <BrowserRouter>
+    {/* 업적 알림은 어느 화면(사이드바가 없는 타이머 포함)에서도 뜨고, 화면을 옮겨도 남는다 */}
+    <AchievementNotice />
     <Routes>
-      <Route path="/" element={<Navigate to={PATHS.guest} replace />} />
+      <Route path="/" element={<Start />} />
       <Route path={PATHS.guest} element={<Landing />} />
       <Route path={PATHS.terms} element={<LegalPage doc={TERMS} />} />
       <Route path={PATHS.privacy} element={<LegalPage doc={PRIVACY} />} />

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import useEscape from "../../hooks/useEscape";
 import { formatDate } from "./format";
-import { pageRangeOf } from "./reviewExtras";
+import { pageRangeOf, startPageOf } from "./reviewExtras";
 
-// 감상문 최대 글자 수 (피그마 시안). TODO: 백엔드는 새 감상문을 아직 300자까지만 받는다 (FeelingCreateRequest, CreateReflectionRequest). 고치기는 1000자
+// 감상문 최대 글자 수 (피그마 시안)
 export const MAX_LENGTH = 1000;
 
 // 팝업 안쪽 오른쪽 위의 닫기(×) 버튼. plain: 동그라미 없이 연한 × (감상문 전체 보기, 피그마)
@@ -125,8 +125,8 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
   const text = content.trim();
   // 타이머로 오늘 쪽수를 저장하지 않고 바로 쓰러 왔으면, 오늘 읽은 쪽수(시작 - 끝)를 여기서 받는다 (피그마: 제목 옆 "36 - 58쪽")
   const askPages = !range;
-  // 시작 쪽은 지난번에 읽은 다음 쪽으로 고정한다 (고칠 수 없음). 커서는 끝 쪽 칸에서 시작한다
-  const fromPage = String((Number(book.readPage) || 0) + 1);
+  // 시작 쪽은 이전 감상문의 마지막 쪽으로 고정한다 (고칠 수 없음). 커서는 끝 쪽 칸에서 시작한다
+  const startPage = startPageOf(book);
   const [toPage, setToPage] = useState("");
   const [pageError, setPageError] = useState("");
 
@@ -141,11 +141,11 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
             onSubmit(text, null);
             return;
           }
-          const from = Number(fromPage);
+          const from = Number(startPage);
           const to = Number(toPage);
           const error = pagesError(book, from, to);
           setPageError(error);
-          // 같은 날 더 읽지 않고 또 쓰면 시작 쪽(지난번 다음 쪽)이 끝 쪽보다 클 수 있다 → 끝 쪽 하나로 본다
+          // 시작 쪽이 끝 쪽보다 크면 끝 쪽 하나로 본다
           if (!error) onSubmit(text, { from: Math.min(from, to), to });
         }}
       >
@@ -156,7 +156,7 @@ export const CommentaryWriteModal = ({ scale, book, day, saving, onSubmit, onClo
             <div className="review-write-pages" role="group" aria-label="오늘 읽은 쪽수">
               {/* 입력칸이 아니라 글자. 눌러도 '끝' 칸의 커서가 빠지지 않게 기본 동작을 막는다 */}
               <span className="review-write-from" aria-label="오늘 읽기 시작한 쪽" onMouseDown={(e) => e.preventDefault()}>
-                {fromPage}
+                {startPage}
               </span>
               <span>-</span>
               <input

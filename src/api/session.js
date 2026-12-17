@@ -3,8 +3,9 @@
 // 로그인 정보: sessionStorage
 //   - 브라우저 탭을 닫으면 지워진다 (localStorage 처럼 컴퓨터에 계속 남지 않는다).
 //   - 새로고침해도 로그인이 유지된다.
-//   - 탭을 닫았다 다시 열어도 로그인이 이어진다: 앱을 열 때 access 토큰이 없으면 refresh 쿠키(14일)로
-//     새 토큰을 받는다 (api/client.js 의 restoreSession, main.jsx 에서 부른다). 로그아웃하면 쿠키도 지워진다.
+//   - 탭을 닫았다 다시 열면: 앱을 열 때 access 토큰이 없으면 refresh 쿠키(14일)로 새 토큰을 받는다
+//     (api/client.js 의 restoreSession, main.jsx 에서 부른다). 로그아웃하면 쿠키도 지워진다.
+//   - 브라우저를 껐다 켜도 이어지는 것은 로그인할 때 "자동 로그인"을 고른 경우만이다 (아래 자동 로그인 표시).
 //   - TODO: 가장 안전한 방법은 백엔드가 토큰을 httpOnly 쿠키로 주는 것이다 (자바스크립트로 읽을 수 없어서 XSS 에도 안전).
 //           백엔드가 쿠키로 바꾸면 여기서 토큰을 저장하지 않고, 요청에 credentials: "include" 만 붙이면 된다.
 //
@@ -56,11 +57,35 @@ export const isTokenExpired = () => {
 };
 export const getSessionUser = () => session.user ?? {};
 
+// ───────── 자동 로그인 표시 (쿠키) ─────────
+// refresh 쿠키는 httpOnly 라 화면에서 읽거나 바꿀 수 없어서, "다시 열었을 때 로그인을 이어 가도 되는지"를
+// 따로 적어 둔다. 토큰 같은 비밀 값은 담지 않는다.
+//   1: 자동 로그인      → 14일짜리 쿠키 (브라우저를 껐다 켜도 남는다)
+//   0: 자동 로그인 안 함 → 세션 쿠키 (브라우저를 끄면 지워진다)
+//   없음: 이어 가지 않는다
+const AUTO_LOGIN_COOKIE = "dadokAutoLogin";
+const AUTO_LOGIN_SECONDS = 14 * 24 * 60 * 60; // 백엔드 refresh 쿠키 유효 기간과 같게
+
+const readAutoLogin = () => document.cookie.match(new RegExp(`(?:^|;\\s*)${AUTO_LOGIN_COOKIE}=([01])`))?.[1] ?? null;
+
+const setAutoLogin = (on) => {
+  const maxAge = on ? `; Max-Age=${AUTO_LOGIN_SECONDS}` : "";
+  document.cookie = `${AUTO_LOGIN_COOKIE}=${on ? 1 : 0}; Path=/; SameSite=Lax${maxAge}`;
+};
+
+export const canRestoreLogin = () => readAutoLogin() !== null;
+
+// 토큰을 재발급받으면 refresh 쿠키가 다시 14일이 되므로 자동 로그인 표시도 같이 늘린다
+export const renewAutoLogin = () => {
+  if (readAutoLogin() === "1") setAutoLogin(true);
+};
+
 // 로그인 성공 시
 // refresh 토큰은 백엔드가 httpOnly 쿠키로 관리하므로 브라우저 저장소에 두지 않는다.
 // 다른 계정의 화면 데이터가 남지 않게 메모리 사본도 비운다.
-export const startSession = ({ token, user }) => {
+export const startSession = ({ token, user, autoLogin = false }) => {
   memory.clear();
+  setAutoLogin(autoLogin);
   session = { token, user: user ?? {} };
   saveSession();
 };

@@ -6,7 +6,7 @@ import logoImg from "../../images/logo.png";
 import mypageIcon from "../../images/icon-mypage.png";
 import homeIcon from "../../images/icon-home.png";
 import rankIcon from "../../images/icon-rank.png";
-import searchIcon from "../../images/icon-search.png";
+import searchIcon from "../../images/icon-search.svg";
 import libraryIcon from "../../images/icon-library.png";
 
 const MENUS = [

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PATHS } from "../../routes";
 import useFitScale from "../../hooks/useFitScale";
 import SharedLibrary from "../bookSearch/SharedLibrary";
 import { fetchJointDetail, getSharedLibrary, syncSharedLibrary } from "../bookSearch/bookStore";
 import { Toast, XpTotal } from "../bookSearch/parts";
 import { showXpToast } from "../../components/xpToast/xpToastBus";
+import backIcon from "../../images/back.png";
 import "../bookSearch/BookSearch.css"; // 화면 틀(.bs, .bs-stage, .bs-canvas)과 공동서재 모양(.bs-co-*, .bs-shared-*)을 같이 쓴다
 import "./SharedLibraryPage.css";
 
@@ -34,6 +35,9 @@ const showWinToast = (detail) => {
 const SharedLibraryView = () => {
   const scale = useFitScale();
   const location = useLocation();
+  const navigate = useNavigate();
+  // 앞 화면이 있으면 그리로, 주소로 바로 들어와 앞 화면이 없으면 서고의 공동 서재로
+  const goBack = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(`${PATHS.library}?tab=shared`));
   // 서고에서 누른 공동 서재 기록. 주소로 바로 들어오면 첫 번째 기록을 보여준다. (TODO: 공동서재 번호를 주소에 담기)
   const [record, setRecord] = useState(() => location.state?.record ?? getSharedLibrary()[0] ?? null);
   const [detail, setDetail] = useState(null); // 서버 상세 (오기 전에는 목록에 있던 값으로 그린다)
@@ -76,6 +80,9 @@ const SharedLibraryView = () => {
 
       <div className="bs-stage" style={{ "--s": scale }}>
         <div className="bs-canvas">
+          <button type="button" className="bs-back" aria-label="뒤로 가기" onClick={goBack}>
+            <img src={backIcon} alt="" />
+          </button>
           {iWon && <h1 className="shared-win">승 리</h1>}
 
           {shown ? (

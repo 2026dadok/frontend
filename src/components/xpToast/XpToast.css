@@ -8,6 +8,10 @@
 .xp-toast i { flex: none; width: 28px; height: 28px; background: #a6e8bf; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .xp-toast p { font-size: 12px; font-weight: 500; line-height: 1.5; text-align: center; color: #222; }
 
+/* 로딩 중: 아이콘이 천천히 깜빡인다 */
+.xp-toast.loading i { animation: xp-toast-pulse 1.2s ease-in-out infinite; }
+@keyframes xp-toast-pulse { 50% { opacity: 0.35; } }
+
 @keyframes xp-toast-in {
   from { opacity: 0; transform: translate(-50%, -10px); }
   to { opacity: 1; transform: translate(-50%, 0); }

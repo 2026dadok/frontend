@@ -214,6 +214,23 @@ export const updateShelfBook = (bookId, patch) => {
   });
 };
 
+// 읽은 쪽수를 사본에 고친다. 같은 책이 나의 서재와 공동서재에 같이 있어도 읽은 쪽은 따로라서 해당하는 쪽만 고친다
+export const updateReadPage = (book, readPage) => {
+  const joint = Number.isInteger(book?.jointId);
+  const key = joint ? KEYS.sharedLibrary : KEYS.myLibrary;
+  const same = (b) => (joint ? b.jointId === book.jointId : b.id === book.id);
+  write(key, read(key, []).map((b) => (same(b) ? { ...b, readPage } : b)));
+};
+
+// 이 책의 진행도를 서버에서 새로 받는다 (다른 화면에서 넘겨받은 책은 읽은 쪽이 옛날 값일 수 있다). 못 찾으면 null
+export const syncProgress = async (book) => {
+  const joint = Number.isInteger(book?.jointId);
+  if (!joint && !Number.isInteger(book?.serverBookId)) return null;
+  const list = joint ? await syncSharedLibrary() : await syncMyLibrary();
+  const found = list.find((b) => (joint ? b.jointId === book.jointId : b.serverBookId === book.serverBookId));
+  return found ? { readPage: found.readPage, totalPage: found.totalPage, completed: found.completed } : null;
+};
+
 // 나의 서재에서 책을 삭제한다. "removed" | "error"
 // 삭제는 DB에 반영되어야 하므로 백엔드(DELETE /library/books)가 성공했을 때만 지운다.
 // 서버가 실패하거나 아직 없으면 책은 그대로 남는다.
@@ -344,7 +361,7 @@ export const syncCommentaries = async (book, who = "me") => {
 
 // 감상문을 쓴다. 백엔드(POST /bookstore/feelings { bookId, feeling_content } → feeling_id)가 받아줬을 때만 저장한다.
 // 서버의 책 번호(serverBookId)를 모르는 책은 보낼 수 없어서 "error".
-// → { result: "saved" | "duplicate" | "error", entry: 저장한 감상문 }
+// → { result: "saved" | "duplicate" | "ended" | "error", entry: 저장한 감상문 }
 export const addCommentary = async (book, day, content) => {
   let ok;
   let status;
@@ -355,7 +372,8 @@ export const addCommentary = async (book, day, content) => {
     if (!Number.isInteger(book.serverBookId)) return { result: "error" };
     ({ ok, status, data } = await requestServer("POST", "/bookstore/feelings", { bookId: book.serverBookId, feeling_content: content }));
   }
-  if (status === 409) return { result: "duplicate" }; // 공동서재 감상문은 하루 한 번
+  // 409: 공동서재 감상문은 하루 한 번 / 끝난 공동서재에는 더 쓸 수 없다
+  if (status === 409) return { result: /종료/.test(String(data?.message ?? "")) ? "ended" : "duplicate" };
   if (!ok) return { result: "error" };
   notifyAchievements(data?.new_achievements);
   const key = commentaryKey(book);

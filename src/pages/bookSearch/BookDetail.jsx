@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { showLoadingToast } from "../../components/xpToast/xpToastBus";
 import { SkelImg, Skeleton } from "../../components/Skeleton";
 import { fetchAuthorOtherBooks } from "./bookSearchApi";
 import { deleteMyReview, getMe, getReviews, saveMyReview, summarizeReviews, syncReviews, updateMyReview } from "./bookStore";
@@ -94,7 +95,10 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
   const intro = book.intro ?? ""; // 주간 경쟁에서 오는 책은 소개가 없을 수 있다
   const foldable = intro.length > INTRO_FOLD_LENGTH;
 
+  // 등록·수정을 기다리는 동안 다시 눌러도 한 번만 보낸다
+  const sendingRef = useRef(false);
   const submitReview = async () => {
+    if (sendingRef.current) return;
     const text = content.trim();
     if (!mine && !rating) {
       showToast("별점을 선택해주세요.");
@@ -104,8 +108,12 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
       showToast("한줄평을 입력해주세요.");
       return;
     }
+    sendingRef.current = true;
+    const done = showLoadingToast("리뷰를 남기는 중...");
+    const next = mine ? await updateMyReview(book.id, text, rating) : await saveMyReview(book, { rating, content: text });
+    await done();
+    sendingRef.current = false;
     if (mine) {
-      const next = await updateMyReview(book.id, text, rating);
       if (!next) {
         showToast("리뷰를 수정하지 못했어요.");
         return;
@@ -116,7 +124,6 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
       showToast("리뷰를 수정했어요.");
       return;
     }
-    const next = await saveMyReview(book, { rating, content: text });
     if (next === "need-library") {
       showToast("서재에 먼저 담아 주세요.");
       return;

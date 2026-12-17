@@ -49,7 +49,7 @@ const SignupForm = ({ onNext, onFindAccount, onBack }) => {
     onNext({ nickname: nickname.trim(), loginId: loginId.trim(), password });
   };
 
-  // 어느 칸에서든 엔터를 누르면 [넘어가기] (폼 제출)
+  // [다음] 버튼을 누르거나 어느 칸에서든 엔터를 누르면 넘어간다 (폼 제출)
   const handleSubmit = (e) => {
     e.preventDefault();
     handleNext();
@@ -78,13 +78,14 @@ const SignupForm = ({ onNext, onFindAccount, onBack }) => {
         />
 
         <div className="signup-footer">
-          <button type="submit" className="skip-link" disabled={checking} aria-busy={checking}>
-            {checking ? "확인 중…" : "넘어가기"}
-          </button>
           <button type="button" className="find-account" onClick={onFindAccount}>
             🔒 아이디 찾기 / 비밀번호 재설정
           </button>
         </div>
+
+        <button type="submit" className="signup-submit" disabled={checking} aria-busy={checking}>
+          {checking ? "확인 중…" : "다음"}
+        </button>
       </form>
     </AuthLayout>
   );

@@ -4,21 +4,25 @@ import { SkelImg, Skeleton } from "../../components/Skeleton";
 const GRID_SKELETONS = 8; // 불러오는 동안 보여줄 책 자리 수 (두 줄)
 import { GENRE_OPTIONS } from "./genres";
 import mascotImg from "../../images/v.png";
-import askImg from "../../images/da-question.png";
 
 // 1번 화면: 베스트셀러 목록. 한 쪽에 4줄 × 5칸(20권)씩, 아래 쪽 번호로 넘긴다
 const BookList = ({ list, genre, onGenreChange, onOpen }) => {
   const { books, page, totalPages, loading, error, goTo, retry } = list;
   return (
     <>
-      <div className="bs-sort">
-        <select aria-label="장르" value={genre} onChange={(e) => onGenreChange(e.target.value)}>
-          {GENRE_OPTIONS.map((g) => (
-            <option key={g.value} value={g.value}>
-              {g.label}
-            </option>
-          ))}
-        </select>
+      {/* 장르 선택: 모두 펼쳐 놓고 한 번 눌러 바꾼다 */}
+      <div className="bs-genres" role="group" aria-label="장르">
+        {GENRE_OPTIONS.map((g) => (
+          <button
+            key={g.value}
+            type="button"
+            className={g.value === genre ? "on" : ""}
+            aria-pressed={g.value === genre}
+            onClick={() => g.value !== genre && onGenreChange(g.value)}
+          >
+            {g.label}
+          </button>
+        ))}
       </div>
 
       <PageArea className="bs-list-scroll" page={page}>
@@ -49,13 +53,9 @@ const BookList = ({ list, genre, onGenreChange, onOpen }) => {
         {!loading && <Pagination page={page} totalPages={totalPages} onChange={goTo} />}
       </PageArea>
 
-      {/* 책 목록 왼쪽 빈 곳의 브이 하는 독따지. 꾸밈용이라 화면 읽기 프로그램은 건너뛴다 */}
+      {/* 책 목록 오른쪽 빈 곳의 브이 하는 독따지. 꾸밈용이라 화면 읽기 프로그램은 건너뛴다 */}
       <div className="bs-list-mascot" aria-hidden="true">
         <img src={mascotImg} alt="" />
-      </div>
-      {/* 책 목록 오른쪽 빈 곳의 갸웃하는 그림 (꾸밈용) */}
-      <div className="bs-list-ask" aria-hidden="true">
-        <img src={askImg} alt="" />
       </div>
     </>
   );

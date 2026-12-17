@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import useEscape from "../../hooks/useEscape";
 import { MAX_QUOTE_LENGTH, formatFull } from "./quoteStore";
 
@@ -99,6 +99,81 @@ export const QuoteEditModal = ({ scale, quote, saving, onSubmit, onClose }) => {
   );
 };
 
+// 책 고르기. 기본 select 는 서재의 책을 한꺼번에 다 펼쳐서, 몇 권만 보이고 스크롤하는 목록을 직접 그린다.
+// 목록은 팝업 밖으로 잘리지 않게 위로 연다. 바깥 누르기·Esc·Tab 으로 닫는다. 위/아래 화살표로 옮겨 다닌다.
+const BookPicker = ({ books, value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const buttonRef = useRef(null);
+  const listRef = useRef(null);
+  const selected = books.find((b) => b.id === value);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    listRef.current?.querySelector('[aria-selected="true"]')?.focus(); // 고른 책이 보이게 거기까지 스크롤된다
+    const onDown = (e) => !rootRef.current.contains(e.target) && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    buttonRef.current.focus();
+  };
+
+  const onKeyDown = (e) => {
+    if (!open) return;
+    if (e.key === "Escape") {
+      e.stopPropagation(); // 목록만 닫고 팝업은 그대로 둔다
+      close();
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = e.key === "ArrowDown" ? "nextElementSibling" : "previousElementSibling";
+      document.activeElement?.[next]?.focus();
+    }
+  };
+
+  return (
+    <span className="quote-book" ref={rootRef} onKeyDown={onKeyDown}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="quote-book-btn"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`책: ${selected?.title ?? ""}`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span>{selected?.title}</span>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <span className="quote-book-list" role="listbox" aria-label="책" ref={listRef}>
+          {books.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              role="option"
+              aria-selected={b.id === value}
+              title={b.title}
+              onClick={() => {
+                onChange(b.id);
+                close();
+              }}
+            >
+              {b.title}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+};
+
 // 인용구를 새로 쓴다. 날짜는 오늘, 어느 책의 몇 쪽인지 고른다.
 export const QuoteAddModal = ({ scale, books, saving, onSubmit, onClose }) => {
   const [text, setText] = useState("");
@@ -131,13 +206,7 @@ export const QuoteAddModal = ({ scale, books, saving, onSubmit, onClose }) => {
           <span className="pick">
             &lt;
             {books.length ? (
-              <select value={bookId} aria-label="책" onChange={(e) => setBookId(e.target.value)}>
-                {books.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.title}
-                  </option>
-                ))}
-              </select>
+              <BookPicker books={books} value={bookId} onChange={setBookId} />
             ) : (
               <em>서재에 책이 없어요</em>
             )}
