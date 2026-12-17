@@ -218,6 +218,7 @@
 .bs-rating-badge .star { color: #f7c744; font-size: 28px; line-height: 1; }
 .bs-rating-badge strong { font-size: 24px; font-weight: 500; }
 .bs-rating-badge .count { font-size: 24px; color: #b5b5b5; }
+.bs-rating-badge .pages { position: absolute; top: 100%; right: 8px; margin-top: 2px; font-size: 16px; color: #8a8a8a; white-space: nowrap; }
 
 .bs-intro { margin-top: 16px; font-size: 17px; line-height: 1.8; white-space: pre-line; word-break: keep-all; }
 .bs-intro.folded {

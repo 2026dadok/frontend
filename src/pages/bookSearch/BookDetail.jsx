@@ -20,6 +20,8 @@ const INTRO_FOLD_LENGTH = 160;
 // inShared: 이미 공동서재에 있는 책이면 [공동 서재 추가] 버튼을 숨긴다
 const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared, onOpenOther, showToast }) => {
   const inMine = Boolean(myBook);
+  // 이 책의 총 쪽수 (별점 밑에 보여준다). 서재 책은 서버 값, 검색한 책은 YES24 값. 모르면 안 보여준다
+  const pageCount = Number(myBook?.totalPage) || Number(book.totalPage) || Number(book.pages) || 0;
   const total = Number(myBook?.totalPage) || 0;
   const readPercent = myBook?.completed ? 100 : total ? Math.min(100, Math.round(((Number(myBook.readPage) || 0) / total) * 100)) : 0;
   const me = getMe();
@@ -192,6 +194,7 @@ const BookDetail = ({ book, onReadNow, onAddMine, onAddShared, myBook, inShared,
           <span className="star">★</span>
           <strong>{average.toFixed(1)}</strong>
           <span className="count" title="리뷰 수">({count})</span>
+          {pageCount > 0 && <span className="pages">총 {pageCount}쪽</span>}
         </div>
 
         <div className="bs-detail-scroll">

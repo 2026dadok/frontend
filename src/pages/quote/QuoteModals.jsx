@@ -183,13 +183,15 @@ const BookPicker = ({ books, value, onChange }) => {
   );
 };
 
-// 인용구를 새로 쓴다. 날짜는 오늘, 어느 책의 몇 쪽인지 고른다.
+// 인용구를 새로 쓴다. 날짜는 오늘, 어느 책의 몇 쪽인지 고른다. 쪽수를 적어야 저장된다.
 export const QuoteAddModal = ({ scale, books, saving, onSubmit, onClose }) => {
   const [text, setText] = useState("");
   const [bookId, setBookId] = useState(books[0]?.id ?? "");
   const [page, setPage] = useState("");
   const trimmed = text.trim();
   const book = books.find((b) => b.id === bookId);
+  const pageNumber = Number(page);
+  const canSubmit = Boolean(trimmed) && Boolean(book) && Number.isInteger(pageNumber) && pageNumber >= 1;
   const dismiss = useDismiss(Boolean(trimmed), onClose);
 
   return (
@@ -197,7 +199,7 @@ export const QuoteAddModal = ({ scale, books, saving, onSubmit, onClose }) => {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (trimmed && book && !saving) onSubmit({ book, page: Number(page) || null, text: trimmed });
+          if (canSubmit && !saving) onSubmit({ book, page: pageNumber, text: trimmed });
         }}
       >
         <header>{formatFull(new Date().toISOString())}</header>
@@ -231,7 +233,7 @@ export const QuoteAddModal = ({ scale, books, saving, onSubmit, onClose }) => {
             />
             쪽 &gt;
           </span>
-          <Actions saving={saving} canSubmit={Boolean(trimmed) && Boolean(book)} onCancel={onClose} />
+          <Actions saving={saving} canSubmit={canSubmit} onCancel={onClose} />
         </footer>
       </form>
     </Frame>
